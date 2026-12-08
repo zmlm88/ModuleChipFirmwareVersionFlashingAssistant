@@ -1,8 +1,17 @@
 # ModuleChipFirmwareVersionFlashingAssistant · Copyright (c) 2026 zmlm88 <zmlm88@126.com> · 许可见 LICENSE
 # ---- 运行时数据（每台机器自己的，不进版本库）----
+# data\ 与 logs\ 只留目录骨架（.gitkeep），表、上传的固件、备份、日志都在 .gitignore 之外
 .venv/
-data/
-logs/
+data/*
+!data/.gitkeep
+!data/firmware/
+!data/backups/
+data/firmware/*
+!data/firmware/.gitkeep
+data/backups/*
+!data/backups/.gitkeep
+logs/*
+!logs/.gitkeep
 hexbin/
 .env
 

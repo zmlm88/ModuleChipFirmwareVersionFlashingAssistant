@@ -41,8 +41,14 @@ skills/      给 AI Agent 的 SKILL.md
 templates/   初始记录表（zmlm88-software-records.xlsx，含 3 条示例记录）
 sdk/         厂商工具，按相对路径找，整目录不进 git（由 sdk-all.zip 提供）
 tools/       install-stm32.ps1（ST 安装兜底）、fix-st-jre.ps1（补内嵌 JRE）
-data/        表格、备份、固件库、firmware/ 上传的附件      logs/ 审计流水
+data/        运行期数据，仓库里只留目录骨架（.gitkeep），数据文件不入库
+  ├─ zmlm88-software-records.xlsx   记录表，首次安装从 templates\ 拷过来
+  ├─ backups\                       每次保存前的自动备份（留最近 3 份）
+  └─ firmware\                      上传的固件，注入时按「芯片_文件_时间」前缀找最新那份
+logs/        审计流水（逐行哈希链），随服务启动生成
 ```
+
+`data\` 与 `logs\` 里除了 `.gitkeep` 之外的东西都不进版本库：记录表、上传的固件、备份、日志都是各自机器上的数据，`install.bat` 首次运行时会建齐目录并放入初始表。
 
 ## 配置
 
