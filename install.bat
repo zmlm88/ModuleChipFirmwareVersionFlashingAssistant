@@ -17,7 +17,7 @@ rem
 rem    install.bat            create .venv, install deps, prepare dirs
 rem
 rem  Steps: .venv -> pip install -r requirements.txt -> .env -> data/logs
-rem  A Chinese self-check report is printed by "python -m app.check".
+rem  A self-check report is printed by "python -m app.check".
 rem ============================================================
 
 echo.
@@ -37,9 +37,9 @@ set "TAR=%SystemRoot%\System32\tar.exe"
 if not exist "%TAR%" set "TAR="
 
 rem ---------- 1. find Python 3.11+ (install the bundled one when missing) ----------
-rem  Order: system python (py -3 / python / python3) -> the copy this script installed
-rem  earlier (sdk\python313) -> extract python-3.13.17-amd64.exe out of sdk\sdk-all.zip
-rem  and install it silently into sdk\python313, then delete the 30 MB installer.
+rem  Order: system python (py -3 / python / python3) -> sdk\python313 (portable copy
+rem  unpacked from sdk\sdk-all.zip, nothing installed) -> the bundled 30 MB installer
+rem  run silently as the last resort.
 set "PYCMD="
 py -3 -c "import sys;raise SystemExit(0 if sys.version_info>=(3,11) else 1)" >nul 2>&1
 if not errorlevel 1 set "PYCMD=py -3"
@@ -54,8 +54,8 @@ if not defined PYCMD (
 if not defined PYCMD call :py_local
 if not defined PYCMD call :install_python
 if not defined PYCMD (
-  echo [ERROR] Python 3.11+ not found and the bundled installer could not be used.
-  echo         Either put python-3.13.17-amd64.exe into sdk\ or into sdk\sdk-all.zip,
+  echo [ERROR] Python 3.11+ not found and sdk\python313 could not be restored.
+  echo         sdk\sdk-all.zip ships python313\ - check that the file is intact,
   echo         or install Python 3.12/3.13 from python.org and rerun install.bat.
   pause & exit /b 1
 )
@@ -317,20 +317,22 @@ pause & exit /b 1
 :venv_ok
 
 set "PY=%ROOT%\.venv\Scripts\python.exe"
-set "MIRROR=%ZMLM88_PIP_INDEX%"
-if "%MIRROR%"=="" set "MIRROR=https://pypi.tuna.tsinghua.edu.cn/simple"
+rem  China-first: the tsinghua mirror answers in a second while pypi.org regularly stalls
+rem  in the middle of a download. Override with ZMLM88_PIP_INDEX on another network.
+set "IDX=%ZMLM88_PIP_INDEX%"
+if "%IDX%"=="" set "IDX=https://pypi.tuna.tsinghua.edu.cn/simple"
 
 echo [2/4] installing fastapi / uvicorn / openpyxl / pywinauto ...
-"%PY%" -m pip install --disable-pip-version-check -q -r "%ROOT%\requirements.txt"
+"%PY%" -m pip install --disable-pip-version-check -q --prefer-binary --retries 5 --timeout 60 -i "%IDX%" -r "%ROOT%\requirements.txt"
 if not errorlevel 1 goto :pip_ok
-echo     default index failed, retry with mirror %MIRROR% ...
-"%PY%" -m pip install --disable-pip-version-check -q --retries 5 --timeout 60 -i "%MIRROR%" -r "%ROOT%\requirements.txt"
+echo     %IDX% failed, retry with https://mirrors.aliyun.com/pypi/simple ...
+"%PY%" -m pip install --disable-pip-version-check -q --prefer-binary --retries 5 --timeout 60 -i "https://mirrors.aliyun.com/pypi/simple" -r "%ROOT%\requirements.txt"
 if not errorlevel 1 goto :pip_ok
-echo     mirror failed, retry with https://mirrors.aliyun.com/pypi/simple ...
-"%PY%" -m pip install --disable-pip-version-check -q --retries 5 --timeout 60 -i "https://mirrors.aliyun.com/pypi/simple" -r "%ROOT%\requirements.txt"
+echo     mirror failed, retry with https://pypi.org/simple ...
+"%PY%" -m pip install --disable-pip-version-check -q --prefer-binary --retries 5 --timeout 60 -i "https://pypi.org/simple" -r "%ROOT%\requirements.txt"
 if not errorlevel 1 goto :pip_ok
 echo [ERROR] pip install failed. Check network / proxy, then run this script again.
-echo         Other index: set ZMLM88_PIP_INDEX=https://pypi.org/simple
+echo         Own index: set ZMLM88_PIP_INDEX=https://your.mirror/simple  then rerun install.bat
 pause & exit /b 1
 :pip_ok
 
@@ -382,14 +384,33 @@ set PYCMD="%ROOT%\sdk\python313\python.exe"
 exit /b 0
 
 :install_python
-rem  python-3.13.17-amd64.exe ships inside sdk\sdk-all.zip. Installed with /quiet into
-rem  sdk\python313: InstallAllUsers=0 keeps it to this user (no UAC, no registry HKLM),
-rem  PrependPath=0 so the machine PATH is untouched, Shortcuts=0 / Include_launcher=0 so
-rem  nothing appears outside the project. The 30 MB installer is deleted once it lands.
+rem  sdk-all.zip ships python313\ as a ready-to-run folder. Unpacking it needs no admin
+rem  rights, writes no registry key and cannot be stopped by the silent-install quirks
+rem  (same version already installed, target folder locked, security software). The
+rem  30 MB installer stays in the zip as a fallback for older packages.
+set "PYDIR=%ROOT%\sdk\python313"
+if not exist "%ROOT%\sdk\sdk-all.zip" goto :py_pkg_only
+
+:py_unpack
+echo [1] Python 3.11+ not found - unpacking the portable python313 from sdk\sdk-all.zip ...
+if exist "%PYDIR%" rmdir /s /q "%PYDIR%" 2>nul
+if defined TAR "%TAR%" -xf "%ROOT%\sdk\sdk-all.zip" -C "%ROOT%\sdk" "python313/*" >nul 2>&1
+if exist "%PYDIR%\python.exe" goto :py_unpacked
+"%PS%" -NoProfile -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[IO.Compression.ZipFile]::OpenRead('%ROOT%\sdk\sdk-all.zip'); $out='%ROOT%\sdk'; $n=0; foreach ($e in $z.Entries) { if ($e.FullName -notlike 'python313/*') { continue }; $t=Join-Path $out $e.FullName; $d=Split-Path -Parent $t; if ($d) { New-Item -ItemType Directory -Force -Path $d | Out-Null }; if ($e.Name -ne '') { [IO.Compression.ZipFileExtensions]::ExtractToFile($e,$t,$true); $n++ } }; $z.Dispose(); Write-Host ('    extracted ' + $n + ' files to sdk\python313')"
+if not exist "%PYDIR%\python.exe" goto :py_pkg_only
+
+:py_unpacked
+call :py_local
+if not defined PYCMD goto :py_pkg_only
+echo [1] python ready: sdk\python313 ^(portable copy, nothing installed^)
+exit /b 0
+
+:py_pkg_only
+rem  Fallback: run the bundled installer silently into sdk\python313.
 set "PY_PKG=%ROOT%\sdk\python-3.13.17-amd64.exe"
 if exist "%PY_PKG%" goto :py_run
 if not exist "%ROOT%\sdk\sdk-all.zip" goto :py_nozip
-echo [1] Python 3.11+ not found - pulling python-3.13.17-amd64.exe out of sdk\sdk-all.zip ...
+echo [1] portable copy missing - pulling python-3.13.17-amd64.exe out of sdk\sdk-all.zip ...
 if not defined TAR goto :py_unzip_ps
 "%TAR%" -xf "%ROOT%\sdk\sdk-all.zip" -C "%ROOT%\sdk" python-3.13.17-amd64.exe
 if exist "%PY_PKG%" goto :py_run
@@ -399,8 +420,13 @@ if not exist "%PY_PKG%" goto :py_nozip
 
 :py_run
 echo [1] installing bundled Python 3.13 -^> sdk\python313 ^(silent, this user only, no admin^) ...
+if exist "%PYDIR%" rmdir /s /q "%PYDIR%" 2>nul
+if not exist "%ROOT%\logs" mkdir "%ROOT%\logs" >nul 2>&1
 rem  start /wait: the installer is a bundle that returns before its child finishes otherwise.
-start /wait "" "%PY_PKG%" /quiet InstallAllUsers=0 PrependPath=0 Shortcuts=0 Include_launcher=0 Include_test=0 Include_pip=1 TargetDir="%ROOT%\sdk\python313"
+rem  /log keeps the installer's own reason for a failed run inside the project.
+start /wait "" "%PY_PKG%" /quiet InstallAllUsers=0 PrependPath=0 Shortcuts=0 Include_launcher=0 Include_test=0 Include_pip=1 TargetDir="%PYDIR%" /log "%ROOT%\logs\python-install.log"
+set "PYRC=%ERRORLEVEL%"
+echo     installer exit code: %PYRC%
 call :py_local
 if not defined PYCMD goto :py_fail
 echo [1] python ready: sdk\python313
@@ -413,12 +439,18 @@ if exist "%PY_PKG%" (
 exit /b 0
 
 :py_fail
-echo     [WARN] silent install did not produce sdk\python313\python.exe
-echo            Run sdk\python-3.13.17-amd64.exe by hand, pick %ROOT%\sdk\python313 as the
-echo            target folder, then rerun install.bat.
+echo     [WARN] silent install failed ^(exit code %PYRC%^) - no python.exe in sdk\python313
+echo            Installer log: %ROOT%\logs\python-install.log
+echo            Usual causes: the same Python version is already installed for this user,
+echo            the target folder was still open, or security software blocked the run.
+echo            Opening the graphical installer - choose "%PYDIR%" as target folder,
+echo            finish it, then run install.bat again.
+start "" "%PY_PKG%"
 exit /b 1
 
 :py_nozip
-echo     [WARN] sdk\sdk-all.zip has no python-3.13.17-amd64.exe
-echo            Put the installer into sdk\ or install Python 3.12/3.13 by hand, then rerun.
+echo     [WARN] sdk\sdk-all.zip has neither python313\ nor python-3.13.17-amd64.exe
+echo            Put python313\ or the installer into sdk\, or install Python 3.12/3.13
+echo            by hand, then rerun install.bat.
 exit /b 1
+

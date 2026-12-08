@@ -13,7 +13,7 @@ description: 维护「芯片固件版本记录表」并把某一行固件一键�
 
 ## 前置条件
 
-- Windows 10/11 + Python 3.11+（服务与所有烧录软件都必须在这台机器上）
+- Windows 10/11（服务与所有烧录软件都必须在这台机器上）；Python 3.11+ 先用系统里的，没有就用 `sdk\sdk-all.zip` 里的便携 `python313\`
 - 厂商工具放项目根的 `sdk\`，代码只按相对路径找；`install.bat` 会自动解 `sdk\sdk-all.zip` 并静默装 STM32CubeProgrammer 到 `sdk\stm32cubeprog`（只烧乐鑫/海思就 `install.bat --skip-st`）
 - 顶栏「串口工具 / Serial tool」按钮直接起 `sdk\hterm088-windows\hterm.exe`，不用额外配置
 - 数据表在 `data\*.xlsx`（多份时必须在 `.env` 写 `ZMLM88_XLSX`）；首次安装由 `templates\zmlm88-software-records.xlsx` 带出 3 条示例记录（ESP32 / STM32F030C8T6 / w63），是示例不是真数据，可删
@@ -78,7 +78,6 @@ stop.bat                             :: 停服务（按端口杀进程）
 - `app\serve.py` — 启动器（读 .env、起 uvicorn、开浏览器）；`app\env.py` — .env 解析
 - `app\static\` — `index.html` / `app.js` / `style.css` / `i18n.js`（表格页，无框架）
 - 界面语言：默认英文，「更多」菜单里的 `#langSel` 下拉切换；`i18n.js` 在渲染后用 DOM 遍历翻界面文案，`data-no-i18n` 保护 xlsx 数据。加词改 `DICT`，带数字/名字的句子改 `RULES`；切换靠 `location.reload()`。
-- `app\adslot.py` — 顶部广告位：后台线程每 `ZMLM88_AD_REFRESH`（默认 180 秒）拉一次远端 txt，解析成一条广告给 `/api/ad`；拉失败保留上次好数据，原文缓存在 `data\.ad-cache.txt`。前端 `adslot.js` 同节奏刷新，没内容/窗口太窄就整块隐藏。
 
 ---
 

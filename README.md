@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-芯片固件版本记录表 + 一键把某一行填进本机厂商烧录工具。**全部跑在一台 Windows 上**：一个 FastAPI 进程同时提供网页、原地读写 xlsx、驱动各厂商烧录工具，不需要 nginx、不需要烧录 Agent、不用连服务器。端口 **9494**，界面默认英文、可切中文。版本 **v1.3.1**。
+芯片固件版本记录表 + 一键把某一行填进本机厂商烧录工具。**全部跑在一台 Windows 上**：一个 FastAPI 进程同时提供网页、原地读写 xlsx、驱动各厂商烧录工具，不需要 nginx、不需要烧录 Agent、不用连服务器。端口 **9494**，界面默认英文、可切中文。版本 **v1.3.2**。
 
 > **English**: a single-PC tool that serves an Excel-style firmware record table over HTTP and drives the
 > vendor flashers (Espressif / HiSilicon / STM32CubeProgrammer) with the row you picked.
@@ -13,8 +13,8 @@ stop.bat         :: 停服务
 
 ## 快速开始
 
-1. Python 不用先装：`install.bat` 会先找系统里的 `py -3` / `python`；找不到就把 `sdk\sdk-all.zip` 里的 `python-3.13.17-amd64.exe` 静默装进 `sdk\python313`（相对路径、只给当前用户、不写 PATH、不要管理员），装好顺手删掉这个 30 MB 安装包。机器上已有 Python 3.11+ 就完全跳过这一步。
-2. 从本仓库 Release 下载 `sdk-all.zip`，放到 `sdk\` 下（304.6 MB，含乐鑫 / 海思 / 串口 / ST 四套工具 + Python 安装包）；SHA-256 应为 `FC8E22D88A4FBB137B69617F97F131BF6BD658218F35F6F21D8E174C3950DF47`。
+1. Python 不用先装：`install.bat` 先找系统里的 `py -3` / `python`；找不到就把 `sdk\sdk-all.zip` 里的 `python313\` 直接解到 `sdk\python313` 用 —— 不安装、不要管理员、不写注册表和 PATH、不会被安全软件拦。zip 里还留着一份 30 MB 安装器，只有便携副本缺失时才退回静默安装。机器上已有 Python 3.11+ 就完全跳过这一步。
+2. 从本仓库 Release 下载 `sdk-all.zip`，放到 `sdk\` 下（339.4 MB，含乐鑫 / 海思 / 串口 / ST 四套工具 + 便携 Python 3.13）；SHA-256 应为 `E15FC6ADC0D19646D443D6322DA6BC00F14A0DAA6EF89A42A87EF6E85A86EC6B`。
 3. 双击 `install.bat`（会把 `sdk-all.zip` 解到 `sdk\`，并把 STM32CubeProgrammer 静默装进 `sdk\stm32cubeprog`），再双击 `start.bat`。
 4. 表格放 `data\`，默认读 `data\zmlm88-software-records.xlsx`（`data\` 里有且只有一份 xlsx 时自动用它，文件名不限）。`data\` 里还没有 xlsx 时，`install.bat` 会把 `templates\zmlm88-software-records.xlsx` 拷成上面这个名字 —— 三个段 ESP32 / STM32 / HiSilicon 各带一条示例记录（ESP32、STM32F030C8T6、w63），照着改或直接删掉都行。
 
@@ -27,7 +27,6 @@ stop.bat         :: 停服务
 - **增删改**：加记录、加品类、删一行、删整段、批量删、拖动整段调序、整段折叠。
 - **附件**：每行上传 / 下载 / 删除固件，落在 `data\firmware\`，存盘名自动改成「芯片_文件_上传时间」+ 原后缀（如 `MCU_ws53_liteos_app_all_in_one_20261207-225500.fwpkg`）；表里「Firmware file」仍记原始文件名，注入时按这个前缀找最新那份。**改了「芯片」或「Firmware file」保存后，已上传的附件会跟着改名**，注入和下载都按新名字找，不用重传。
 - **一键注入**：选中一行点「注入到编程器」，按芯片自动分流到乐鑫 Flash Download Tool、海思 BurnTool 或 ST 的 STM32CubeProgrammer，把文件与参数填好，**写入 / 开始烧录仍由人点**；三类之外的芯片会直接提示「没有对应的烧录通道」，不误启动软件。
-- **广告位**：一份远端 txt 管三个地方——顶栏 30px 小条、表格下方整条通栏（118px，主位置）、右下角可关的小卡。换图换字不用改代码、不用重启：后端每 3 分钟拉一次，前端跟着刷；可标 `slot`（`top` / `bottom` / `corner`）与 `lang`（`zh` / `en`），中文界面出中文广告、英文界面出英文广告是同一套机制；写 `percent`（`80` + `20`）就按客户端分桶。通栏可交给 Google AdSense（txt 里写 `provider = adsense` + `client` + `unit`，`.env` 兜底），Google 没填充会自动退回自家广告、不留白。
 - **串口工具**：顶栏按钮直接拉起串口助手——中文界面开 `sdk\scomm\scomm.exe`，英文界面开 `sdk\hterm088-windows\hterm.exe`，没放就互相退回，按钮不会点空。单击：没开就起、已开就置前（最小化会先还原）；双击：再开一个并排摆到右边；右键：一键全关。scomm 点 X 时的「关闭按钮默认操作」小框由常驻看门线程替你选「退出系统」，不会关不掉。想彻底换回 HTerm 就把 `.env` 的 `ZMLM88_SERIAL_ZH` 改成 `hterm`。
 - **中英切换**：界面文案、注入任务的提示都按当前语言出（英文界面不掺中文），**表格文件跟着走**——页面加载时按当前语言把 xlsx 里的表头与表尾联系方式改写一遍，记录数据一格不动；文件正被 Excel 打开时只提示一句。老表里中英表头混着写也照样认。
 
@@ -80,12 +79,13 @@ ST 装不上就单独跑 `tools\install-stm32.ps1`（日志在 `sdk\.stwork\inst
 
 ## 版本
 
-当前 **v1.3.1**。页脚显示版本号；远端广告 txt 里写一行 `version = 1.4`，页脚就会变成「v1.3.1 → v1.4」的可点提示，指向那条广告的 url（一般放 Release 页）。
+当前 **v1.3.2**。页脚显示版本号。
 
-- **1.3.1**（2026-12-08）：安装与自检输出全部改成英文，自检里不再打印广告位那一行；修复 STM32 静默安装脚本在 Windows PowerShell 5.1 下解析失败（脚本原为 UTF-8 无 BOM，中文被按 GBK 解码，引号配对错位）；`install.bat` 的中文注释在 `chcp 65001` 下会被 cmd 截断成命令，已全部换成英文；pip 安装加「默认源 → 清华镜像 → 阿里云镜像」三级回退并放宽重试。
-- **1.3**（2026-12-08）：英文界面（国外）的表格下方通栏可以交给 Google AdSense —— 远端 txt 里写 `provider = adsense` + `client` + `unit` + `lang = en` 即可，`txt` 优先、`.env` 兜底；Google 没填充（没过审 / 域名没加 / 被拦 / 断网）会**自动退回自家广告**，不会留白；中英文界面各配一套文案，英文界面不再出现中文广告；发布整理：补齐 LICENSE、README 权属声明与全部源码版权头，打发布 tag 并做带时间戳的基线归档。
-- **1.2**（2026-12-08）：时间列精确到秒；附件按「芯片 + 烧录文件 + 时间」改名存盘，改芯片或固件文件名后附件自动跟着改名；海思注入按芯片表选准芯片（`w63`→`WS63` 这种少打字母也能认），STM32 注入把文件路径填进 CubeProgrammer 并自动切到「擦除和编程」页；广告位从一个顶栏小条扩成三个位置，支持 `slot` 分位置、`lang` 分语言投放，可选把通栏交给 Google AdSense；许可收紧为专有许可、各文件补版权头，加构建指纹 / 审计哈希链 / xlsx 作者属性三处来源标记。
-- **1.1**（2026-12-08）：附件改存 `data\firmware`；STM32 不再选芯片，注入时只填文件路径；海思 / STM32 补回芯片下拉；界面可中英切换；广告位支持长文本走马灯与版本提示。
+- **1.3.2**（2026-12-08）：`sdk-all.zip` 里装入了可直接解压使用的便携 `python313\`，首次安装不再依赖 Python 安装器的静默安装（个别机器上 `/quiet` 装不上，会卡在 `[1]` 报错）；静默安装保留为后备，并补上安装器退出码、`logs\python-install.log` 与失败时自动打开图形安装器；pip 安装改为国内镜像优先（清华 → 阿里 → 官方），直连 PyPI 常在半途断流。
+- **1.3.1**（2026-12-08）：安装与自检输出全部改成英文；修复 STM32 静默安装脚本在 Windows PowerShell 5.1 下解析失败（脚本原为 UTF-8 无 BOM，中文被按 GBK 解码，引号配对错位）；`install.bat` 的中文注释在 `chcp 65001` 下会被 cmd 截断成命令，已全部换成英文；pip 安装加「默认源 → 清华镜像 → 阿里云镜像」三级回退并放宽重试。
+- **1.3**（2026-12-08）：发布整理 —— 补齐 LICENSE、README 权属声明与全部源码版权头，打发布 tag 并做带时间戳的基线归档。
+- **1.2**（2026-12-08）：时间列精确到秒；附件按「芯片 + 烧录文件 + 时间」改名存盘，改芯片或固件文件名后附件自动跟着改名；海思注入按芯片表选准芯片（`w63`→`WS63` 这种少打字母也能认），STM32 注入把文件路径填进 CubeProgrammer 并自动切到「擦除和编程」页；许可收紧为专有许可、各文件补版权头，加构建指纹 / 审计哈希链 / xlsx 作者属性三处来源标记。
+- **1.1**（2026-12-08）：附件改存 `data\firmware`；STM32 不再选芯片，注入时只填文件路径；海思 / STM32 补回芯片下拉；界面可中英切换。
 - **1.0**：单机版首发 —— 表格在线编辑、一键注入、串口工具。
 
 ## 权属与许可
