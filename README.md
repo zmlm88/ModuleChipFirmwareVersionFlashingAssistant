@@ -4,12 +4,15 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.3.8**.
+Version **v1.3.9**.
 
-Select a row and hit **Inject to programmer**: the Espressif tool opens by itself with the file
-path, download row and offset `0x0` already filled in — only START is left for a human to click.
+## Demo
 
-![Select a row, click Inject to programmer, and the Espressif tool opens with the file already filled in](demo.gif)
+The animation below is a real screen recording, not a mock-up. Select a row and hit **Inject to
+programmer**: the Espressif tool opens by itself with the file path, download row and offset
+`0x0` already filled in — only START is left for a human to click.
+
+![demo.gif — select a row, click Inject to programmer, and the Espressif tool opens with the file already filled in](demo.gif)
 
 ```cmd
 install.bat      :: one-time: create .venv + install deps + generate .env + unpack sdk + self-check
@@ -141,8 +144,11 @@ for indexing after pushing.
 
 ## Version
 
-Currently **v1.3.8**. The footer shows the version.
+Currently **v1.3.9**. The footer shows the version.
 
+- **1.3.9** (2026-12-08): README gained a Demo section labelling the screen recording, and a
+  Contact section with the WeChat QR code (zmlm88.png). SKILL.md wording fixes: licence link
+  depth, the plus sign on the upload button, and the copyright line's spelling.
 - **1.3.8** (2026-12-08): a category named Espressif now routes to the Espressif flasher exactly
   like the Chinese name does. Only the Chinese name was recognised before, so an English sheet fell
   through to the fallback.
@@ -182,6 +188,14 @@ Currently **v1.3.8**. The footer shows the version.
   injection only fills the file path; chip dropdowns restored for HiSilicon / STM32; UI
   switchable between Chinese and English.
 - **1.0**: first single-PC release — online table editing, one-click injection, serial tool.
+
+## Contact
+
+WeChat: scan the QR code below. Email: **zmlm88@126.com**.
+
+![zmlm88 WeChat contact QR code](zmlm88.png)
+
+Use it for hardware questions, new chip families, or a commercial licence.
 
 ## Ownership and licence
 

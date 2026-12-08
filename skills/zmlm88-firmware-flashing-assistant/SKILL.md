@@ -46,7 +46,7 @@ old logic keeps running.
 |---|---|---|
 | Chip starts with `ESP`, or the category name mentions Espressif | `app\espflash.py` | Opens Flash Download Tool, picks the ChipType, fills the file into the first download row and ticks it, **never clicks START** |
 | Chip is `WS53/WS63/Sparta/TG0/TG1/TG2/XILING…`, or the category name mentions HiSilicon | `app\hisilicon.py` | Opens BurnTool, writes `configure\config_chip_type.ini` first, then goes Option→Change chip, adds the file to the file list, **never clicks Start burn** |
-| Chip starts with `STM32`, or the category name contains `STM32` | `app\stcubeprog.py` | Opens STM32CubeProgrammer (`sdk\stm32cubeprog\bin\`), fills the file path on the "erasing and programming" page, **selects no chip and starts no burn** |
+| Chip starts with `STM32`, or the category name mentions STM32 | `app\stcubeprog.py` | Opens STM32CubeProgrammer (`sdk\stm32cubeprog\bin\`), fills the file path on the "erasing and programming" page, **selects no chip and starts no burn** |
 | Anything else | `app\flasher.py` (fallback) | No flashing channel available: returns the "this chip has no matching flashing channel / contact the author" message and launches nothing |
 
 `mode=prepare` only prepares, without writing (STM32 is the exception: it opens the UI without
@@ -55,7 +55,7 @@ submits `inject`.
 
 ## A normal injection, step by step
 
-1. Upload the firmware: click "＋" on the row → the file lands in `data\firmware\`, renamed on
+1. Upload the firmware: click "+" on the row → the file lands in `data\firmware\`, renamed on
    disk to `chip_file_YYYYMMDD-HHMMSS` plus the original extension (for example
    `MCU_ws53_liteos_app_all_in_one_20261207-225500.fwpkg`), while the cell keeps the original
    file name. An older file with the same name is backed up as `*.bak`.
@@ -98,4 +98,4 @@ submits `inject`.
 
 ---
 
-© 2026 zmlm88 <zmlm88@126.com> · Licenced under the [`LICENSE`](../../../LICENSE) at the repository root (non-commercial self-use may be modified freely; commercial use and redistribution require written permission)
+© 2026 zmlm88 <zmlm88@126.com> · Licensed under the [`LICENSE`](../../LICENSE) at the repository root (non-commercial self-use may be modified freely; commercial use and redistribution require written permission)
