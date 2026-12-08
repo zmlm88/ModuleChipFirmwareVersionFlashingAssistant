@@ -1,4 +1,4 @@
-# ---------------------------------------------------------------------------
+﻿# ---------------------------------------------------------------------------
 # ModuleChipFirmwareVersionFlashingAssistant · app/espflash.py
 # Copyright (c) 2026 zmlm88 <zmlm88@126.com>   All rights reserved.
 # Licensed under the ZMLM88 Software License (see LICENSE):
@@ -106,11 +106,12 @@ def log(msg: str) -> None:
 # ------------------------------------------------------------------ 判定 / 型号
 
 def is_esp(mcu: str = "", group: str = "") -> bool:
-    """这一行是不是乐鑫。芯片写着 ESP… 就算；品类名里有「乐鑫」也算。"""
+    """这一行是不是乐鑫。芯片写着 ESP… 就算；品类名里有「乐鑫」或 Espressif 也算。"""
     key = (mcu or "").strip().upper()
     if key.startswith("ESP"):
         return True
-    return "乐鑫" in (group or "")
+    g = (group or "").lower()
+    return "乐鑫" in g or "espressif" in g
 
 
 def normalize_chip(mcu: str) -> str:

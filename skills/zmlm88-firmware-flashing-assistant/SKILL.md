@@ -44,8 +44,8 @@ old logic keeps running.
 
 | Test | Backend | Behaviour |
 |---|---|---|
-| Chip starts with `ESP`, or the category name contains `乐鑫` (Espressif) | `app\espflash.py` | Opens Flash Download Tool, picks the ChipType, fills the file into the first download row and ticks it, **never clicks START** |
-| Chip is `WS53/WS63/Sparta/TG0/TG1/TG2/XILING…`, or the category name contains `海思` (HiSilicon) | `app\hisilicon.py` | Opens BurnTool, writes `configure\config_chip_type.ini` first, then goes Option→Change chip, adds the file to the file list, **never clicks Start burn** |
+| Chip starts with `ESP`, or the category name mentions Espressif | `app\espflash.py` | Opens Flash Download Tool, picks the ChipType, fills the file into the first download row and ticks it, **never clicks START** |
+| Chip is `WS53/WS63/Sparta/TG0/TG1/TG2/XILING…`, or the category name mentions HiSilicon | `app\hisilicon.py` | Opens BurnTool, writes `configure\config_chip_type.ini` first, then goes Option→Change chip, adds the file to the file list, **never clicks Start burn** |
 | Chip starts with `STM32`, or the category name contains `STM32` | `app\stcubeprog.py` | Opens STM32CubeProgrammer (`sdk\stm32cubeprog\bin\`), fills the file path on the "erasing and programming" page, **selects no chip and starts no burn** |
 | Anything else | `app\flasher.py` (fallback) | No flashing channel available: returns the "this chip has no matching flashing channel / contact the author" message and launches nothing |
 

@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.3.7**.
+Version **v1.3.8**.
 
 Select a row and hit **Inject to programmer**: the Espressif tool opens by itself with the file
 path, download row and offset `0x0` already filled in — only START is left for a human to click.
@@ -141,8 +141,11 @@ for indexing after pushing.
 
 ## Version
 
-Currently **v1.3.7**. The footer shows the version.
+Currently **v1.3.8**. The footer shows the version.
 
+- **1.3.8** (2026-12-08): a category named Espressif now routes to the Espressif flasher exactly
+  like the Chinese name does. Only the Chinese name was recognised before, so an English sheet fell
+  through to the fallback.
 - **1.3.7** (2026-12-08): SKILL.md is English-only too, so README, LICENSE and the Agent Skill
   description all read in one language.
 - **1.3.6** (2026-12-08): README and LICENSE are English-only now — the Chinese copy and the
