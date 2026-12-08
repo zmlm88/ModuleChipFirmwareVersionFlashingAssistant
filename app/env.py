@@ -1,4 +1,4 @@
-# ---------------------------------------------------------------------------
+﻿# ---------------------------------------------------------------------------
 # ModuleChipFirmwareVersionFlashingAssistant · app/env.py
 # Copyright (c) 2026 zmlm88 <zmlm88@126.com>   All rights reserved.
 # Licensed under the ZMLM88 Software License (see LICENSE):
@@ -8,23 +8,19 @@
 
 导入本模块就会读一次，所以 app.main / app.flasher / app.serve 谁先被导入都能拿到配置。
 
-环境变量前缀是 ZMLM88_。旧版本的 .env 用的是 SEEKCO_*，这里做了两层兼容：
-  1. 旧名自动映射成新名（旧 .env 不改也能跑）；
-  2. 首次加载时顺手把 .env 里的 SEEKCO_* 键改写成 ZMLM88_*，并留一份 .env.bak。
+环境变量统一用 ZMLM88_ 前缀。
 """
 
 from __future__ import annotations
 
 import hashlib
 import os
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = ROOT / ".env"
 
 PREFIX = "ZMLM88_"
-LEGACY_PREFIX = "SEEKCO_"
 
 # ---------------------------------------------------------------- 作者指纹
 # 作品标识：随便抄走源码、改掉界面，这串指纹也对不上——它由源码内容本身算出来。
@@ -87,33 +83,4 @@ def load_envZMLM88(path: Path = ENV_FILE) -> dict:
     return loaded
 
 
-def alias_legacy_env() -> None:
-    """SEEKCO_XXX -> ZMLM88_XXX，新名已存在时不覆盖。"""
-    for key, val in list(os.environ.items()):
-        if key.startswith(LEGACY_PREFIX):
-            os.environ.setdefault(PREFIX + key[len(LEGACY_PREFIX):], val)
-
-
-def migrate_env_file(path: Path = ENV_FILE) -> bool:
-    """把 .env 里行首的 SEEKCO_ 键改写成 ZMLM88_，改之前留 .env.bak。返回是否改过。"""
-    if not path.is_file():
-        return False
-    text = path.read_text("utf-8", errors="replace")
-    if LEGACY_PREFIX not in text:
-        return False
-    new_text = re.sub(r"(?m)^(\s*)" + LEGACY_PREFIX, r"\g<1>" + PREFIX, text)
-    if new_text == text:
-        return False
-    backup = path.with_name(path.name + ".bak")
-    try:
-        if not backup.exists():
-            backup.write_text(text, encoding="utf-8")
-        path.write_text(new_text, encoding="utf-8")
-    except OSError:
-        return False
-    return True
-
-
 load_envZMLM88()
-alias_legacy_env()
-migrate_env_file()

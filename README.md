@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-芯片固件版本记录表 + 一键把某一行填进本机厂商烧录工具。**全部跑在一台 Windows 上**：一个 FastAPI 进程同时提供网页、原地读写 xlsx、驱动各厂商烧录工具，不需要 nginx、不需要烧录 Agent、不用连服务器。端口 **9494**，界面默认英文、可切中文。版本 **v1.3.4**。
+芯片固件版本记录表 + 一键把某一行填进本机厂商烧录工具。**全部跑在一台 Windows 上**：一个 FastAPI 进程同时提供网页、原地读写 xlsx、驱动各厂商烧录工具，不需要 nginx、不需要烧录 Agent、不用连服务器。端口 **9494**，界面默认英文、可切中文。版本 **v1.3.5**。
 
 > **English**: a single-PC tool that serves an Excel-style firmware record table over HTTP and drives the
 > vendor flashers (Espressif / HiSilicon / STM32CubeProgrammer) with the row you picked.
@@ -82,8 +82,9 @@ ST 装不上就单独跑 `tools\install-stm32.ps1`（日志在 `sdk\.stwork\inst
 
 ## 版本
 
-当前 **v1.3.4**。页脚显示版本号。
+当前 **v1.3.5**。页脚显示版本号。
 
+- **1.3.5**（2026-12-08）：去掉 `.env` 的旧前缀兼容层，配置只认 `ZMLM88_`，代码里不再保留另一套前缀。
 - **1.3.4**（2026-12-08）：英文界面下的任务提示不再混中文 —— 「正在打开烧录软件…」与任务状态文案按界面语言输出。
 - **1.3.3**（2026-12-08）：远端内容的拉取时机改为「服务启动时拉一次」—— 启动那一刻同步取回，首屏就能用；默认不再每 3 分钟自动重取（`.env` 里写了间隔秒数才恢复）；启动横幅只报拉取状态，不再打印来源地址。
 - **1.3.2**（2026-12-08）：`sdk-all.zip` 里装入了可直接解压使用的便携 `python313\`，首次安装不再依赖 Python 安装器的静默安装（个别机器上 `/quiet` 装不上，会卡在 `[1]` 报错）；静默安装保留为后备，并补上安装器退出码、`logs\python-install.log` 与失败时自动打开图形安装器；pip 安装改为国内镜像优先（清华 → 阿里 → 官方），直连 PyPI 常在半途断流。
