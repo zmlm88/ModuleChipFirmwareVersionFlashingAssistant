@@ -1,0 +1,5 @@
+# ModuleChipFirmwareVersionFlashingAssistant · Copyright (c) 2026 zmlm88 <zmlm88@126.com>
+* text=auto
+*.bat -text
+*.ps1 -text
+*.sh text eol=lf

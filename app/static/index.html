@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- ---------------------------------------------------------------------------
+     ModuleChipFirmwareVersionFlashingAssistant · app/static/index.html
+     Copyright (c) 2026 zmlm88 <zmlm88@126.com>   All rights reserved.
+     Licensed under the ZMLM88 Software License (see LICENSE).
+     --------------------------------------------------------------------------- -->
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="zmlm88 &lt;zmlm88@126.com&gt;">
+<meta name="generator" content="zmlm88 firmware record table">
+<meta name="copyright" content="Copyright (c) 2026 zmlm88. All rights reserved. See LICENSE.">
+<title>zmlm88@126.com</title>
+<link rel="stylesheet" href="/static/style.css?v=20261208z32">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand" id="brand">
+    <div class="logo">S</div>
+    <div class="brand-text">
+      <div class="title" data-no-i18n>zmlm88@126.com</div>
+    </div>
+  </div>
+  <!-- 广告位：内容来自远端 txt，由 /api/ad 提供，每 3 分钟刷一次；没内容就整块不占位 -->
+  <div class="adslot" id="adSlot" hidden></div>
+  <div class="tools">
+    <span class="chip" id="chip">就绪</span>
+    <button id="btnSerial" title="串口工具：单击打开，已开着就切到最前面（最小化会先还原）；双击再开一个；右键全部关闭">串口工具</button>
+    <button id="btnFlash" class="burn">注入到编程器</button>
+    <button id="btnBatchDel" title="进入批量删除：每行前面出勾选框，勾好一起删">批量删除</button>
+    <div class="menu" id="moreMenu">
+      <button id="btnMore" aria-haspopup="menu" aria-expanded="false"
+              title="重载表格 / 历史备份 / 下载 xlsx / 新增品类 / 编辑者名字">更多<i class="caret">▾</i></button>
+      <div class="menulist" id="moreList" role="menu" hidden>
+        <button id="btnReload" role="menuitem">重载</button>
+        <button id="btnHistory" role="menuitem">历史备份</button>
+        <button id="btnDownload" role="menuitem">下载 xlsx</button>
+        <button id="btnAddGroup" role="menuitem" title="在表尾加一个新品类（照最后一个品类的样式）">新增品类</button>
+        <div class="msep"></div>
+        <div class="mrow">
+          <span class="mlabel">语言</span>
+          <select id="langSel" class="mlang" title="语言 / Language">
+            <option value="en">English</option>
+            <option value="zh">中文</option>
+          </select>
+        </div>
+        <button id="who" class="mwho" role="menuitem" title="输入你的名字，保存时会记录修改人">编辑者：未署名</button>
+      </div>
+    </div>
+    <button id="btnSave" class="primary">保存</button>
+  </div>
+</div>
+
+<div class="banner" id="banner" hidden></div>
+
+<!-- 批量删除模式：勾好行再一起删，删之前会再确认一次 -->
+<div class="batchbar" id="batchBar" hidden>
+  <span class="bb-title">批量删除</span>
+  <span class="bb-mid">已勾选 <b id="batchCount">0</b> 行<span class="bb-dim">（在每行最前面的方框里打勾）</span></span>
+  <button id="batchAll" class="mini">全选</button>
+  <button id="batchNone" class="mini">清空</button>
+  <button id="batchDo" class="mini danger" disabled>删除所选</button>
+  <button id="batchQuit" class="mini">退出</button>
+</div>
+
+<!-- 整张表：按表里的品类块（STM32 / ESP32-乐鑫 / 华为海思 / 博流智能 …）分段摆开，格式跟 Excel 一致 -->
+<div class="groups" id="groups" tabindex="0"></div>
+
+<!-- 广告位（表格下方通栏）：内容和顶栏那条是同一条，来自远端 txt，由 /api/ad 提供；没内容就整块不占位 -->
+<div class="adband" id="adBand" hidden></div>
+
+<!-- 广告位（右下角小卡）：钉在视口右下，带关闭按钮；关掉的那一条下次还关着，换了新广告再出来 -->
+<aside class="adcorner" id="adCorner" hidden></aside>
+
+<div class="foot">
+  双击或 F2 编辑 · Enter 确认并下移 · Shift+Enter 换行 · Tab 向右 · Ctrl+S 保存 · Ctrl+Z 撤销 · 点「注入」列的圆点选中该行后「注入到编程器」 · 按住品类名／表头行／左边行号，把整段拖到别的品类上/下
+  <a class="ver" id="appVer" title="当前版本">v1.3</a>
+</div>
+
+<!-- 任务详情：只读。网页只负责唤出软件并按行填好，注入在厂商工具里手动点 -->
+<div class="modal" id="flashModal" hidden>
+  <div class="panel">
+    <h3><span>烧录任务</span><button id="flashClose">关闭</button></h3>
+    <div class="flash-kv">
+      <div><span>产品</span><b id="flashProduct" data-no-i18n>—</b></div>
+      <div><span>镜像号</span><b id="flashVersion" data-no-i18n>—</b></div>
+      <div><span>芯片</span><b id="flashMcu" data-no-i18n>—</b></div>
+      <div class="wide"><span>镜像的注释</span><b id="flashNote" data-no-i18n>—</b></div>
+      <div class="wide"><span>烧录文件</span><b id="flashFile" data-no-i18n>—</b></div>
+    </div>
+    <pre class="flash-log" id="flashStatus">还没有任务</pre>
+    <div class="flash-hint">本机负责打开软件、填好 芯片 / 镜像号 / 注释，并把这一行上传的固件填进去；核对无误后请在烧录工具里点「注入 / 开始」。</div>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="panel">
+    <h3><span>历史备份</span><button id="modalClose">关闭</button></h3>
+    <div id="historyList">加载中…</div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- 点「注入到编程器」后：本机唤出烧录软件并按选中行填好配置（不写设备） -->
+<div class="flash-bar" id="flashBar" hidden>
+  <div class="flash-bar-head">
+    <b id="flashBarTitle">烧录软件</b>
+    <button id="flashBarClose" class="mini">关闭</button>
+  </div>
+  <pre class="flash-bar-msg" id="flashBarMsg">—</pre>
+  <div class="flash-bar-actions">
+    <button id="flashBarDetail" class="mini">任务详情</button>
+    <button id="flashBarRetry" class="mini">重新唤出</button>
+    <button id="flashBarKill" class="mini danger" hidden title="把这条卡住的任务标成失败，好接下一单">强制结束</button>
+  </div>
+</div>
+
+<script src="/static/i18n.js?v=20261208z32"></script>
+<script src="/static/app.js?v=20261208z32"></script>
+<script src="/static/adslot.js?v=20261208z32"></script>
+<!-- 上传附件用的隐藏文件选择框：选完就上传，直接落进本机 data\firmware 目录 -->
+<input type="file" id="hexFile" hidden accept=".hex,.hex16,.bin,.mot,.s19,.srec,.elf,.img,.fwpkg,.hbin,.hnv,.cfg,.xwcfg,.zip,.7z,.rar,.txt,.pdf">
+</body>
+</html>

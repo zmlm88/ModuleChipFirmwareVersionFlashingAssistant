@@ -1,0 +1,872 @@
+/* ---------------------------------------------------------------------------
+ * ModuleChipFirmwareVersionFlashingAssistant · app/static/style.css
+ * Copyright (c) 2026 zmlm88 <zmlm88@126.com>   All rights reserved.
+ * Licensed under the ZMLM88 Software License (see LICENSE).
+ * --------------------------------------------------------------------------- */
+:root {
+  --line: #dfe3e9;
+  --line-strong: #c9ced8;
+  --grid: #dfe3e9;          /* 网格线：跟线上那版一致 */
+  --ink: #1f2328;
+  --muted: #6b7280;
+  --accent: #2f6bff;
+  --ok: #16a34a;
+  --warn: #d97706;
+  --err: #dc2626;
+  --head: #f7f8fa;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+  background: #f1f3f6;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------------- 顶栏 ---------------- */
+.topbar {
+  display: flex;
+  flex-wrap: nowrap;              /* 一行到底：广告条不往下掉，放不下就自己缩 */
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 9px 14px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.brand { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; cursor: default; }
+.brand-text { min-width: 0; }
+.logo {
+  width: 26px; height: 26px; border-radius: 7px; flex: 0 0 auto;
+  background: linear-gradient(135deg, #2f6bff, #6f8cff);
+  color: #fff; font-weight: 700; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.title {
+  font-size: 14px; font-weight: 600; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw;
+}
+.tools { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; justify-content: flex-end; flex-wrap: nowrap; }
+/* 「更多」下拉：重载 / 备份 / 下载 / 新增品类 / 编辑者都收在这里 */
+.menu { position: relative; }
+.menu > button { white-space: nowrap; }
+.menu > button .caret { margin-left: 5px; font-size: 9px; font-style: normal; color: var(--muted); }
+.menulist {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+  min-width: 198px; padding: 5px; border-radius: 10px;
+  background: #fff; border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, .14);
+  display: flex; flex-direction: column; gap: 1px;
+}
+.menulist[hidden] { display: none; }
+.menulist button {
+  text-align: left; border: 0; background: transparent; box-shadow: none;
+  padding: 7px 10px; border-radius: 7px; font: inherit; font-size: 13px;
+  color: var(--ink); cursor: pointer; white-space: nowrap;
+}
+.menulist button:hover { background: #f1f4f9; }
+.menulist button.on { color: var(--err); font-weight: 600; }
+.menulist .msep { height: 1px; margin: 4px 3px; background: var(--line); }
+.menulist .mwho { font-size: 12px; color: var(--muted); }
+.menulist .mwho:hover { color: var(--ink); }
+/* 语言下拉收进「更多」菜单后的一行：左边小标题，右边下拉 */
+.menulist .mrow { display: flex; align-items: center; gap: 8px; padding: 3px 9px 5px; }
+.menulist .mrow .mlabel { font-size: 12px; color: var(--muted); flex: 0 0 auto; }
+.menulist select.mlang {
+  flex: 1 1 auto; min-width: 0; font: inherit; font-size: 12.5px; padding: 4px 6px;
+  border-radius: 6px; border: 1px solid var(--line-strong); background: #fff;
+  color: var(--ink); cursor: pointer;
+}
+.menulist select.mlang:hover { border-color: #a9b1bf; }
+/* 广告位：夹在品牌和工具栏中间，占剩下的宽度；太窄就整块隐藏，绝不换行 */
+.adslot {
+  flex: 1 1 auto; min-width: 0; order: 2;
+  display: flex; align-items: center; justify-content: center;
+}
+.topbar > .brand { order: 1; }
+.topbar > .adslot { order: 2; }
+.topbar > .tools { order: 3; }
+.adslot[hidden] { display: none; }
+/* 广告条：中性浅灰底 + 细描边，左侧一颗小红点当"告示"标记，右边文字走马灯。
+   高度和工具栏按钮对齐（30px），不再是那种糖果色黄胶囊。 */
+.adcard {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; max-width: 1180px; height: 30px;
+  padding: 0 12px; border-radius: 8px; text-decoration: none;
+  background: #f6f7f9; border: 1px solid #e4e7ec; color: #1f2328;
+  font-size: 12.5px; line-height: 1; overflow: hidden;
+  transition: background .15s, border-color .15s;
+}
+.adcard:hover { background: #fff; border-color: #ccd2db; }
+/* 左侧红点：比整条刷红克制得多，一眼知道"有新东西" */
+.adcard::before {
+  content: ""; flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%;
+  background: #e5484d; box-shadow: 0 0 0 3px rgba(229, 72, 77, .12);
+}
+.adcard:has(.adthumb)::before { display: none; }   /* 有图就用图，别两个标记挤一起 */
+/* 图片方块：20×20 圆角块，图挂了整块消失，文字自动铺满 */
+.adcard .adthumb {
+  flex: 0 0 auto; width: 20px; height: 20px; border-radius: 4px; overflow: hidden;
+  background: #fff; border: 1px solid #e4e7ec;
+  display: flex; align-items: center; justify-content: center;
+}
+.adcard .adimg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.adcard.imgonly { width: auto; }        /* 只放一张图，不拉满整行 */
+.adcard.fit { width: auto; }            /* 一行放得下：胶囊包住内容，不留长条空白 */
+/* 标题 + 说明挤在一行里。放得下就静止，放不下改走马灯循环滚（adslot.js 加 .marquee） */
+.adcard .adview { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.adcard .adline {
+  display: block; min-width: 0; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis;
+}
+.adcard.marquee .adline { width: max-content; overflow: visible; text-overflow: clip; }
+/* 滚起来时首尾用渐隐遮一下，字从边上"淡入淡出"，不是硬切一刀 */
+.adcard.marquee .adview {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+}
+.adcard.marquee .adflow {
+  display: inline-flex; align-items: center;
+  animation-name: adflow-scroll; animation-timing-function: linear; animation-iteration-count: infinite;
+  will-change: transform;
+}
+/* 两份内容之间放个小圆点当分隔，不然接缝处两句话会粘在一起 */
+.adcard.marquee .adline::after {
+  content: "•"; color: #c6cbd4; margin: 0 10px; font-size: 11px;
+}
+.adcard.marquee:hover .adflow { animation-play-state: paused; }   /* 鼠标移上去停住，慢慢看 */
+@keyframes adflow-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {          /* 系统要求减少动效就别滚了，退回省略号 */
+  .adcard.marquee .adflow { animation: none; }
+  .adcard.marquee .adline { width: auto; overflow: hidden; text-overflow: ellipsis; }
+}
+.adcard .adt { font-weight: 600; color: #16181c; letter-spacing: .01em; }
+.adcard .add { font-style: normal; color: #6b7280; margin-left: 8px; }
+.adcard .adt + .add::before { content: "·"; color: #c6cbd4; margin-right: 6px; }
+
+/* ---------------- 广告位：表格下方整条通栏 ---------------- */
+/* 表据区（.groups）占满剩下的高度，这条钉在表和页脚之间：天然就在页面下部，
+   表格再长也不会把它挤走。没内容时 hidden，一点地方都不占。 */
+.adband { flex: 0 0 auto; position: relative; padding: 10px 16px 12px; }
+.adband[hidden] { display: none; }
+.adband .adband-card {
+  position: relative; display: flex; align-items: center; gap: 16px;
+  height: 118px; padding: 0 18px; border-radius: 10px; box-sizing: border-box;
+  background: #fff; border: 1px solid var(--line-strong); color: var(--ink);
+  text-decoration: none; overflow: hidden;
+  transition: border-color .15s, box-shadow .15s;
+}
+.adband .adband-card:hover { border-color: #c1cad8; box-shadow: 0 6px 18px rgba(16, 24, 40, .10); }
+/* 左上角"广告"小标：广告要标出来，别让人以为是系统公告 */
+.adband .adband-tag {
+  position: absolute; top: 8px; left: 10px; z-index: 2;
+  font-size: 10.5px; line-height: 1; padding: 3px 6px; border-radius: 4px;
+  color: #8a919c; background: #f2f4f7; border: 1px solid #e7eaf0;
+}
+/* 有图：左边一块图，宽度按通栏的份额走（默认 26%，最窄 180；txt 里写 pic = 80 就是 80%），
+   高度吃掉整条卡片，别缩成一个小方片；图挂了整块消失，文字自动铺满 */
+.adband .adband-pic {
+  flex: 0 0 auto; width: clamp(180px, 26%, 320px); height: 100px;
+  border-radius: 8px; overflow: hidden;
+  background: #f4f6f9; border: 1px solid #e7eaf0;
+}
+.adband .adband-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.adband .adband-main { flex: 1 1 auto; min-width: 0; display: block; }
+.adband .adband-title {
+  display: block; font-size: 16px; font-weight: 600; letter-spacing: .01em;
+  color: #16181c; line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.adband .adband-text {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  margin-top: 6px; font-size: 12.5px; color: #6b7280; line-height: 1.6; overflow: hidden;
+}
+.adband .adband-go {
+  flex: 0 0 auto; font-size: 12.5px; color: var(--accent); white-space: nowrap;
+}
+.adband.google .adband-card { display: block; }
+/* 接了 Google AdSense 就把这块交给它，只留"广告"小标 */
+.adband.google { position: relative; }
+.adband.google .adsbygoogle { display: block; width: 100%; height: 100%; }
+.adband.google .adband-tag { position: absolute; top: 8px; left: 10px; }
+/* 通栏右上角关闭：和小卡那个一样小，不抢"查看详情"的位置，关掉的那一条记在 localStorage */
+.adband .adband-x {
+  position: absolute; top: 15px; right: 25px; z-index: 3;
+  width: 20px; height: 20px; padding: 0; border-radius: 50%;
+  border: 1px solid #e7eaf0; background: #fff; color: #98a0ab;
+  font-size: 12px; line-height: 1; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .10);
+}
+.adband .adband-x:hover { color: var(--err); border-color: #f0c2c2; background: #fff; }
+
+/* ---------------- 广告位：右下角可关的小卡 ---------------- */
+/* 钉在视口右下（不随页面滚），关掉的那一条记在 localStorage，换一条新广告还会自己出来 */
+.adcorner { position: fixed; right: 18px; bottom: 52px; z-index: 45; width: 268px; }
+/* 通栏在的时候把小卡抬到通栏上面，别糊在通栏右边 */
+.adband:not([hidden]) ~ .adcorner { bottom: 186px; }
+.adcorner[hidden] { display: none; }
+.adcorner .adcorner-card {
+  position: relative; display: block; padding: 12px; border-radius: 10px;
+  background: #fff; border: 1px solid var(--line-strong); color: var(--ink);
+  text-decoration: none; box-shadow: 0 10px 26px rgba(15, 23, 42, .16);
+  transition: box-shadow .15s, border-color .15s;
+}
+.adcorner .adcorner-card:hover { border-color: #c1cad8; box-shadow: 0 14px 30px rgba(15, 23, 42, .22); }
+.adcorner .adcorner-tag {
+  display: inline-block; margin-bottom: 6px;
+  font-size: 10.5px; line-height: 1; padding: 3px 6px; border-radius: 4px;
+  color: #8a919c; background: #f2f4f7; border: 1px solid #e7eaf0;
+}
+.adcorner .adcorner-img {
+  display: block; width: 100%; height: 118px; object-fit: cover;
+  border-radius: 7px; margin-bottom: 8px; background: #f4f6f9;
+}
+.adcorner .adcorner-title { display: block; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.adcorner .adcorner-text {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  margin-top: 4px; font-size: 11.5px; color: var(--muted); line-height: 1.55; overflow: hidden;
+}
+.adcorner .adcorner-go { display: block; margin-top: 6px; font-size: 11.5px; color: var(--accent); }
+.adcorner .adcorner-x {
+  position: absolute; top: -8px; right: -8px;
+  width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: #fff; color: #79808c;
+  font-size: 13px; line-height: 1; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .14);
+}
+.adcorner .adcorner-x:hover { color: var(--err); border-color: #f0c2c2; background: #fff; }
+/* 小窗口（表格本来就挤）：小卡会压住内容，直接不显示 */
+@media (max-width: 980px) { .adcorner { display: none; } }
+button {
+  font: inherit; font-size: 12.5px; padding: 6px 12px; border-radius: 7px;
+  border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+button:hover { border-color: #a9b1bf; background: #fafbfc; }
+button:active { transform: translateY(1px); }
+#btnBatchDel.on {
+  background: #fbe6e6; border-color: #e5a8a6; color: #c9302c; font-weight: 600;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { background: #2559e0; }
+button.danger { color: var(--err); border-color: #f0c2c2; }
+button.danger:hover { background: #fdecec; border-color: var(--err); color: var(--err); }
+.chip {
+  font-size: 12px; padding: 5px 10px; border-radius: 20px; white-space: nowrap;
+  background: #f1f3f6; color: var(--muted);
+}
+.chip.ok { background: #e8f7ee; color: var(--ok); }
+.chip.warn { background: #fff4e5; color: var(--warn); }
+.chip.err { background: #fdecec; color: var(--err); }
+.chip.busy { background: #eaf0ff; color: var(--accent); }
+
+/* ---------------- 提示条 ---------------- */
+.banner {
+  padding: 8px 16px; font-size: 12.5px;
+  display: flex; gap: 10px; align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: #fff8e6; color: #8a5300;
+  flex: 0 0 auto;
+}
+.banner.err { background: #fdecec; color: var(--err); }
+.banner button { padding: 3px 9px; font-size: 12px; }
+.banner[hidden] { display: none; }
+
+/* ---------------- 批量删除工具条 ---------------- */
+.batchbar {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 16px;
+  background: #fdf4f4;
+  border-bottom: 1px solid #f0cccc;
+  font-size: 12.5px; color: #8a3b38;
+}
+.batchbar[hidden] { display: none; }
+.batchbar .bb-title {
+  font-weight: 600; color: #c9302c;
+  padding: 1px 8px; border-radius: 99px; background: #fbe6e6;
+}
+.batchbar .bb-mid b { font-size: 14px; color: #c9302c; }
+.batchbar .bb-dim { color: #a98b8a; margin-left: 6px; }
+.batchbar button { margin-left: 2px; }
+.batchbar button:first-of-type { margin-left: auto; }
+.batchbar .mini.warn { color: #a98b8a; border-color: #e7d3d2; background: #fdf7f7; }
+
+/* ---------------- 表格（整张表，样式对齐 Excel） ---------------- */
+td {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 7px 9px;
+  vertical-align: middle;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+  min-width: 0;
+  position: relative;
+}
+
+td.sel { box-shadow: inset 0 0 0 2px var(--accent); z-index: 2; }
+
+/* 点行号选中整行：只把行号标出来，不覆盖单元格自身的底色 */
+.gsheet th.rn { cursor: pointer; user-select: none; }
+.gsheet th.rn:hover { background: #eceff5; color: var(--ink); }
+.gsheet tr.rowsel > th.rn { background: #e3ecff; color: var(--accent); font-weight: 700; }
+.gsheet tr.rowsel > td[data-ref] { box-shadow: inset 0 2px 0 -1px rgba(47,107,255,.35), inset 0 -2px 0 -1px rgba(47,107,255,.35); }
+
+button.burn { background: #fff4e5; border-color: #f3c98d; color: #a15c00; }
+button.burn:hover { background: #ffe9cc; border-color: #e8a83c; color: #8a4d00; }
+
+td.dirty::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0;
+  width: 0; height: 0;
+  border-top: 7px solid #f59e0b;
+  border-left: 7px solid transparent;
+}
+
+textarea.cellinput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 6px 8px;
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+  font: inherit;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #fff;
+  resize: none;
+  outline: none;
+  z-index: 3;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .18);
+}
+
+/* ---------------- 底栏 ---------------- */
+.foot {
+  flex: 0 0 auto;
+  padding: 7px 16px;
+  font-size: 11.5px;
+  color: var(--muted);
+  background: #fff;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.foot .ver { margin-left: auto; color: #b3b9c4; text-decoration: none; }
+.foot .ver[href] { cursor: pointer; }
+.foot .ver.hasupdate {                                   /* 发现新版本：淡黄底小胶囊，跟空行提示同一个色系 */
+  color: #8a5a00; background: #fff3cf; border: 1px solid #f0d59a;
+  border-radius: 999px; padding: 1px 8px; font-weight: 600;
+}
+.foot .ver.hasupdate:hover { background: #ffe9ae; }
+
+/* ---------------- 弹窗与提示 ---------------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 24, 40, .35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+.modal[hidden] { display: none; }
+.panel {
+  width: min(560px, 92vw);
+  max-height: 76vh;
+  overflow: auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 20px 48px rgba(16, 24, 40, .24);
+  padding: 16px 18px;
+}
+.panel h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.panel h3 button { padding: 2px 8px; }
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f2f5;
+  font-size: 12.5px;
+}
+.history-item .meta { color: var(--muted); font-size: 11.5px; }
+.history-item button { padding: 4px 10px; font-size: 12px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 42px;
+  transform: translateX(-50%);
+  background: #1f2328;
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  z-index: 30;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+}
+.toast[hidden] { display: none; }
+
+/* ---------------- 注入编程器弹窗 ---------------- */
+.flash-kv {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: #f7f8fa;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+.flash-kv .wide { grid-column: 1 / -1; }
+.flash-kv span { display: block; color: var(--muted); font-size: 11.5px; margin-bottom: 2px; }
+.flash-kv b { font-weight: 600; word-break: break-word; }
+
+.field { display: block; margin-bottom: 10px; }
+.field > span { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.field-head { display: flex; align-items: center; gap: 8px; }
+.field-head .mini { margin-left: auto; }
+.field-head .mini + .mini { margin-left: 0; }
+.mini {
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mini:hover { border-color: var(--accent); color: var(--accent); }
+/* 「强制结束」：出错时才出现，红色警示，别和「重新唤出」放一个视觉层级 */
+.mini.danger { border-color: #d9534f; color: #c9302c; background: #fff5f5; }
+.mini.danger:hover { border-color: #c9302c; background: #c9302c; color: #fff; }
+.field input, .field select {
+  width: 100%;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+}
+.field input:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 107, 255, .12); }
+
+.field-line { display: flex; gap: 10px; }
+.field-line .sm { flex: 1 1 0; min-width: 0; }
+
+.flash-hint { font-size: 11.5px; color: var(--muted); margin: -2px 0 10px; }
+.flash-hint.ok { color: var(--ok); }
+.flash-hint.warn { color: var(--warn); }
+/* 任务详情弹窗里，提示语排在黑色状态框下面 */
+.flash-log + .flash-hint { margin: 8px 0 0; }
+
+.flash-log {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 180px;
+  overflow: auto;
+  background: #1f2328;
+  color: #d6dee8;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ---------------- 唤出烧录软件的状态条 ---------------- */
+.flash-bar {
+  position: fixed;
+  right: 18px;
+  bottom: 52px;
+  width: min(430px, 92vw);
+  background: #fff;
+  border: 1px solid #f0c98d;
+  border-left: 4px solid #f0880f;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(16, 24, 40, .18);
+  padding: 10px 12px;
+  z-index: 30;
+  font-size: 12.5px;
+}
+.flash-bar[hidden] { display: none; }
+.flash-bar.err { border-color: #f2b8b5; border-left-color: #d92d20; }
+.flash-bar.ok { border-color: #b7e0c0; border-left-color: #12a150; }
+.flash-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.flash-bar-head b { font-size: 13px; color: #1b2130; }
+.flash-bar-msg {
+  margin: 8px 0;
+  max-height: 150px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: inherit;
+  line-height: 1.6;
+  color: #3a4354;
+}
+.flash-bar-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ---------------- 分组视图：整张表，样式对齐 Excel ---------------- */
+.groups {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 16px;
+}
+.g-hint {
+  padding: 14px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--muted);
+  line-height: 1.7;
+  font-size: 12.5px;
+  max-width: 720px;
+}
+
+table.gsheet {
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  font-size: 13px;
+  table-layout: fixed;
+  width: 100%;
+  max-width: 1560px;          /* 不铺满整屏：超宽屏时居中，两边露出页面底色 */
+  min-width: 0;
+  margin: 16px auto 28px;
+  border: 0;
+  border-radius: 8px;
+  /* 外框不用 border，跟线上那版一样用 1px 的环 + 一点投影，边线才不会和单元格线叠成两条 */
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 0 0 1px var(--line);
+}
+.gsheet col.c-rn { width: 44px; }
+.gsheet col.c-pick { width: 42px; }
+.gsheet col.c-op { width: 172px; }
+
+/* 列号带：跟线上那版（旧版内网那套）的 th 一样——#f7f8fa 底、#667085 字、11.5px、居中、28px 高 */
+.gsheet tr.gcolhead > th {
+  height: 28px; padding: 0 4px;
+  text-align: center; vertical-align: middle; white-space: nowrap;
+  background: var(--head);
+  color: #667085;
+  font-weight: 500; font-size: 11.5px;
+  border-right: 1px solid var(--grid);
+  border-bottom: 1px solid var(--grid);
+  position: sticky; top: 0; z-index: 4;
+  user-select: none;
+}
+.gsheet tr.gcolhead > th:last-child { border-right: none; }
+.gsheet tr.gcolhead > th.rn { background: #eff1f4; }
+.gsheet tr.gcolhead > th.gpickhead {
+  background: #eef4ff; color: #1f4e9c; font-weight: 600;
+}
+
+.gsheet th, .gsheet td {
+  border-right: 1px solid var(--grid);
+  border-bottom: 1px solid var(--grid);
+  padding: 7px 9px;
+  height: 36px;
+  text-align: left;
+  vertical-align: middle;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+.gsheet th:last-child, .gsheet td:last-child { border-right: none; }
+/* 最后一行不画底线：表格外圈已经是 1px 的环（box-shadow），再画一条会变成双线 */
+.gsheet tr:last-child > * { border-bottom: 0; }
+/* 表格做成一张居中的白卡片：四个角跟着圆一下（不能靠 overflow:hidden，会挡住列号带的吸顶） */
+.gsheet tr:first-child > *:first-child { border-top-left-radius: 9px; }
+.gsheet tr:first-child > *:last-child { border-top-right-radius: 9px; }
+.gsheet tr:last-child > *:first-child { border-bottom-left-radius: 9px; }
+.gsheet tr:last-child > *:last-child { border-bottom-right-radius: 9px; }
+
+/* 左侧行号码：灰底居中，跟线上那版的行号列一致 */
+.gsheet th.rn {
+  background: var(--head);
+  color: #667085;
+  font-size: 11.5px;
+  text-align: center;
+  padding: 0 6px;
+}
+
+/* 每段的表头行：跟线上那版一样是白底黑字，就是表格里的一行表头，不用灰底压着 */
+.gsheet tr.gheadrow > th.gh,
+.gsheet tr.gheadrow > th.gop {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 500;
+}
+.gsheet tr.gheadrow > th.gpick { background: #fff; }
+
+/* 品类名：从表头那一行起整块竖排合并（黄块连成一片），名字在这块里居中 */
+.gsheet th.glabel {
+  position: relative;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+  border-bottom: 1px solid var(--grid);
+}
+
+/* 表上方的大标题 */
+.gsheet tr.gtitle > td { text-align: center; font-weight: 600; height: 34px; }
+
+/* 段与段之间的空行：照 Excel 那样合并成一整块空白（只有左边行号还一格一格），不再画成一格一格的 */
+.gsheet tr.gspacer > * { height: 17px; }
+.gsheet tr.gspacer > th.rn { color: #c3cad4; }
+.gsheet tr.gspacer > th.rn,
+.gsheet tr.gspacer-next > th.rn { border-bottom: 0; border-right: 1px solid var(--grid); }
+.gsheet td.gblank {
+  border-right: 1px solid var(--grid); border-bottom: 0;
+  padding: 0; background: #fff;
+}
+/* 每段表头上面压一条稍深的分隔线，段与段一眼分得开 */
+.gsheet tr.gheadrow > * { border-top: 1px solid var(--line-strong); }
+
+/* 表底页脚（作者 / 联系方式 / 芯片系列说明）：跟数据行同高同字号，只把字加粗，中间不给空口子 */
+.gsheet tr.gfoot > * {
+  height: auto; min-height: 36px; background: #fff; font-size: 13px; font-weight: 700;
+  border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--grid);
+}
+.gsheet tr.gfoot > th.rn { color: #c3cad4; border-right: 1px solid var(--grid); }
+.gsheet tr.gfoot td.gfootlabel {
+  text-align: center; vertical-align: middle; color: var(--ink);
+  border-right: 1px solid var(--grid); padding: 6px 6px;
+  white-space: normal; line-height: 1.3;
+}
+.gsheet tr.gfoot td.gfoottext {
+  text-align: left; vertical-align: middle; color: var(--ink);
+  border-right: 1px solid var(--grid); padding: 6px 12px; white-space: pre-wrap;
+}
+
+/* 数据格：双击就改；鼠标扫过只淡淡染一层，别用描边，太闹 */
+.gsheet td[data-ref] { cursor: cell; }
+.gsheet td[data-ref]:hover { background: #f7f9fc; }
+.gsheet td.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+.gsheet td.dirty { position: relative; }
+
+/* 操作列：三个小按钮，配色跟线上那版（旧版内网那套）一致——上传蓝、下载绿、删除红 */
+.gsheet th.gop, .gsheet td.gop { text-align: center; white-space: nowrap; padding: 2px 4px; }
+.gsheet td.gop button {
+  width: 26px; height: 22px; padding: 0; margin: 0 2px;
+  font-size: 13px; line-height: 1; cursor: pointer; border-radius: 5px;
+  background: #eef4ff; border: 1px solid #c5d8f5; color: #1f4e9c;
+}
+.gsheet td.gop button:hover { background: #dce9ff; border-color: #8fb4ea; }
+.gsheet td.gop button.attachbtn.done {
+  background: #e9f7ee; border-color: #9ed4b0; color: #1c7a44; font-weight: 700;
+}
+.gsheet td.gop button.dlbtn {
+  background: #f4f7f4; border-color: #d5e2d6; color: #9aa79b;
+}
+.gsheet td.gop button.dlbtn:hover,
+.gsheet td.gop button.dlbtn.done {
+  background: #e7f2e9; border-color: #9ed4b0; color: #1c7a44;
+}
+.gsheet td.gop button.dlbtn.done { font-weight: 700; }
+.gsheet td.gop button.rowdel {
+  background: #fdf4f4; border-color: #f0cccc; color: #c9534f;
+}
+.gsheet td.gop button.rowdel:hover { background: #fbe6e6; border-color: #e5a8a6; color: var(--err); }
+
+/* 表头里的「＋ 记录」「隐藏」：文字按钮，不做成方块 */
+.gsheet th.gop button.gadd,
+.gsheet th.gop button.ghide {
+  width: auto; height: 24px; padding: 0 6px; margin-left: 2px;
+  font-size: 12.5px; line-height: 22px; border-radius: 6px;
+  background: transparent; border: 0; color: #667085;
+}
+.gsheet th.gop button.gadd { color: var(--accent); }
+.gsheet th.gop button.gadd:hover,
+.gsheet th.gop button.ghide:hover { background: #eef2f8; color: var(--ink); }
+
+/* 表头那个「删除」：删整个品类（不是删一行） */
+.gsheet th.gop button.gdel {
+  width: auto; height: 24px; padding: 0 6px; margin-left: 2px;
+  font-size: 12.5px; line-height: 22px; border-radius: 6px;
+  background: transparent; border: 0; color: #c9534f;
+}
+.gsheet th.gop button.gdel:hover { background: #fbe6e6; color: var(--err); }
+
+/* 乐鑫那段「芯片」格子：平时看着就是普通单元格，点一下右边 ▾ 弹出候选 */
+.gsheet td.mcucell { padding: 0; }
+.gsheet .mcukey {
+  display: flex; align-items: center; gap: 4px;
+  padding: 7px 9px; min-height: 22px; cursor: pointer; user-select: none;
+}
+.gsheet .mcukey:hover { background: #f5f9ff; box-shadow: 0 0 0 1px #cfe0fb inset; }
+.gsheet .mcukey .v { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gsheet .mcukey .v.ph { color: #b9c0cb; }
+.gsheet .mcukey .ar { flex: 0 0 auto; color: #98a2b3; font-size: 11px; }
+
+.mcupop {
+  position: fixed; z-index: 90;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .14), 0 0 0 1px rgba(16, 24, 40, .03);
+  padding: 6px; font-size: 13px; color: var(--ink);
+}
+.mcupop .popin {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 5px;
+  padding: 5px 7px; font: inherit; outline: none; margin-bottom: 5px;
+}
+.mcupop .popin:focus { border-color: #7aa7f0; box-shadow: 0 0 0 2px #cfe0fb; }
+.mcupop .poplist { max-height: 224px; overflow: auto; }
+.mcupop .popitem {
+  padding: 5px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap;
+}
+.mcupop .popitem:hover { background: #eef4ff; }
+.mcupop .popitem.on { background: #eef4ff; color: #1f4e9c; font-weight: 600; }
+.mcupop .popfoot {
+  margin-top: 4px; padding: 5px 8px; border-top: 1px solid var(--line);
+  color: #8a93a0; cursor: pointer; border-radius: 0 0 5px 5px;
+}
+.mcupop .popfoot:hover { background: #f7f8fa; color: #c9302c; }
+
+/* 批量删除模式：勾中的行整行淡红，勾选框落在「注入」列里 */
+.gsheet tr.bsel > * { background: #fff6f5; }
+.gsheet input.batchbox {
+  width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: #c9302c;
+}
+
+/* 整段拖动：表头整行 / 品类名 / 左侧行号都是抓手 */
+.gsheet .glabel { cursor: grab; }
+.gsheet .glabel:active { cursor: grabbing; }
+.gsheet tr.gheadrow > th { cursor: grab; }
+.gsheet .grip {
+  position: absolute; left: 4px; top: 6px;
+  color: #c6b76a; font-size: 12px; line-height: 1;
+  letter-spacing: -1px; user-select: none; opacity: .55;
+}
+.gsheet .glabel:hover .grip { opacity: 1; color: #8a7a2e; }
+.gsheet tr.dragging > * { opacity: .4; }
+.gsheet tr.dropbefore > * { box-shadow: inset 0 3px 0 0 var(--accent); }
+.gsheet tr.dropafter > * { box-shadow: inset 0 -3px 0 0 var(--accent); }
+/* 拖动时跟着鼠标的小标牌 */
+.dragghost {
+  position: fixed; z-index: 9999; pointer-events: none;
+  padding: 3px 9px; border-radius: 6px; font-size: 12px;
+  background: #fff; color: var(--accent); border: 1px solid var(--accent);
+  box-shadow: 0 6px 16px rgba(16, 24, 40, .16);
+}
+body.gdragging, body.gdragging * { cursor: grabbing !important; user-select: none; }
+
+/* 「注入」圆点列 */
+.gsheet th.gpick { background: #fbfcfd; }
+.gsheet td.pickcell { text-align: center; padding: 0; cursor: pointer; }
+.gsheet td.pickcell input.pickradio {
+  width: 14px; height: 14px; margin: 0; cursor: pointer;
+  accent-color: var(--accent); vertical-align: middle;
+}
+.gsheet tr.rowsel > td.pickcell { background: #eef3ff; }
+
+/* 折叠起来的品类：表头那格显示名字 + 行数 */
+.gsheet th.glabel.collapsed { text-align: center; white-space: normal; color: #475467; }
+.gsheet th.glabel.collapsed i {
+  display: block; font-style: normal; font-size: 11px; color: #98a2b3; font-weight: 400;
+}
+
+/* 选中的品类段（点品类名）：行号条和名字格染一下，不动数据格底色 */
+.gsheet tr.gsel > th.rn { background: #e3ecff; color: var(--accent); font-weight: 700; }
+.gsheet tr.gsel > th.glabel { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gsheet th.glabel.collapsed { cursor: default; }
+
+/* ---------------- 广告详情对话框（点广告弹出来，欧美风：白卡 + 深色主按钮 + 细字距） ---------------- */
+.admodal {
+  position: fixed; inset: 0; z-index: 90; padding: 24px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .48);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: adFade .16s ease-out;
+}
+.admodal[hidden] { display: none; }
+.admodal-box {
+  position: relative; width: min(640px, 100%); max-height: min(80vh, 760px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border-radius: 16px;
+  box-shadow: 0 32px 90px rgba(2, 6, 23, .38), 0 2px 8px rgba(2, 6, 23, .10);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  animation: adRise .18s cubic-bezier(.2, .8, .3, 1);
+}
+@keyframes adFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes adRise { from { opacity: 0; transform: translateY(10px) scale(.985) } to { opacity: 1; transform: none } }
+.admodal-x {
+  position: absolute; top: 14px; right: 14px; z-index: 2;
+  width: 30px; height: 30px; padding: 0;
+  border: 0; border-radius: 8px; background: transparent;
+  color: #94a3b8; font-size: 18px; line-height: 1; cursor: pointer;
+  box-shadow: none;
+}
+.admodal-x:hover { background: #f1f5f9; border: 0; color: #0f172a; }
+.admodal-head { padding: 26px 62px 0 26px; }
+.admodal-eyebrow {
+  display: inline-block; font-size: 10px; font-weight: 600;
+  letter-spacing: .14em; text-transform: uppercase; color: #94a3b8;
+}
+.admodal-title {
+  margin: 8px 0 0; font-size: 19px; font-weight: 650;
+  letter-spacing: -.015em; line-height: 1.35; color: #0f172a;
+}
+.admodal-body { flex: 1 1 auto; min-height: 0; padding: 14px 26px 4px; overflow: auto; }
+.admodal-img {
+  display: block; width: 100%; max-height: 220px; object-fit: cover;
+  border-radius: 10px; border: 1px solid #eef1f6;
+  margin-bottom: 14px; background: #f8fafc;
+}
+.admodal-text {
+  font-size: 14px; line-height: 1.75; color: #475569;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.admodal-text[hidden] { display: none; }
+.admodal-foot { display: flex; align-items: center; gap: 10px; padding: 16px 26px 22px; }
+.admodal-copy {
+  margin-right: auto; padding: 8px 0; border: 0; background: transparent;
+  color: #64748b; font-size: 13px;
+}
+.admodal-copy:hover { border: 0; background: transparent; color: #0f172a; }
+.admodal-ghost {
+  padding: 9px 16px; border-radius: 10px; border: 1px solid #e2e8f0;
+  background: #fff; color: #475569; font-size: 13.5px; font-weight: 500;
+}
+.admodal-ghost:hover { background: #f8fafc; border-color: #cbd5e1; }
+.admodal-go {
+  padding: 9px 18px; border-radius: 10px; background: #0f172a;
+  color: #fff; font-size: 13.5px; font-weight: 550; text-decoration: none;
+}
+.admodal-go:hover { background: #1e293b; }
+.admodal-sink { position: fixed; left: -9999px; top: 0; opacity: 0; }
+
+/* 长内容（一整段给大模型的说明）：换成等宽块，复制走直接用 */
+.admodal-text.mono {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12.5px; line-height: 1.75; color: #334155;
+  background: #f8fafc; border: 1px solid #eef1f6; border-radius: 10px;
+  padding: 14px 16px;
+}

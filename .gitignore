@@ -1,0 +1,25 @@
+# ModuleChipFirmwareVersionFlashingAssistant · Copyright (c) 2026 zmlm88 <zmlm88@126.com> · 许可见 LICENSE
+# ---- 运行时数据（每台机器自己的，不进版本库）----
+.venv/
+data/
+logs/
+hexbin/
+.env
+
+# ---- 私有探针与来源校验基线：只留在本机，绝不进版本库 / 发布包 ----
+private/
+
+# ---- 第三方烧录程序：体积 300MB+，一律不进版本库 ----
+# 把 sdk-all.zip（含 BurnTool / Flash Download Tool / hterm / ST 安装器）放进 sdk\
+# install.bat 负责解压 + 静默安装 ST，全部用相对路径
+sdk/
+
+# ---- Python / 编辑器 ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini
+.env.bak
