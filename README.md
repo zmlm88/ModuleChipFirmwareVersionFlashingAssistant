@@ -16,7 +16,7 @@ stop.bat         :: 停服务
 1. Python 不用先装：`install.bat` 会先找系统里的 `py -3` / `python`；找不到就把 `sdk\sdk-all.zip` 里的 `python-3.13.17-amd64.exe` 静默装进 `sdk\python313`（相对路径、只给当前用户、不写 PATH、不要管理员），装好顺手删掉这个 30 MB 安装包。机器上已有 Python 3.11+ 就完全跳过这一步。
 2. 从本仓库 Release 下载 `sdk-all.zip`，放到 `sdk\` 下（304.6 MB，含乐鑫 / 海思 / 串口 / ST 四套工具 + Python 安装包）；SHA-256 应为 `FC8E22D88A4FBB137B69617F97F131BF6BD658218F35F6F21D8E174C3950DF47`。
 3. 双击 `install.bat`（会把 `sdk-all.zip` 解到 `sdk\`，并把 STM32CubeProgrammer 静默装进 `sdk\stm32cubeprog`），再双击 `start.bat`。
-4. 表格放 `data\`，默认读 `data\zmlm88-software-records.xlsx`（`data\` 里有且只有一份 xlsx 时自动用它，文件名不限）。`data\` 里还没有 xlsx 时，`install.bat` 会把 `templates\firmware-records-template-zmlm88.xlsx` 放成上面这个名字 —— 三个初始段 ESP32 / STM32 / HiSilicon，打开就能加记录。
+4. 表格放 `data\`，默认读 `data\zmlm88-software-records.xlsx`（`data\` 里有且只有一份 xlsx 时自动用它，文件名不限）。`data\` 里还没有 xlsx 时，`install.bat` 会把 `templates\zmlm88-software-records.xlsx` 拷成上面这个名字 —— 三个段 ESP32 / STM32 / HiSilicon 各带一条示例记录（ESP32、STM32F030C8T6、w63），照着改或直接删掉都行。
 
 只想本机用：`start.bat --host 127.0.0.1`。给别人用：放行 9494 入站，访问 `http://<本机IP>:9494/`。
 
@@ -38,7 +38,7 @@ stop.bat         :: 停服务
 ```
 app/         FastAPI 后端（main / flasher / espflash / hisilicon / stcubeprog / stm32prog / serve / check / env）+ static 前端
 skills/      给 AI Agent 的 SKILL.md
-templates/   空白记录表模板（firmware-records-template-zmlm88.xlsx）
+templates/   初始记录表（zmlm88-software-records.xlsx，含 3 条示例记录）
 sdk/         厂商工具，按相对路径找，整目录不进 git（由 sdk-all.zip 提供）
 tools/       install-stm32.ps1（ST 安装兜底）、fix-st-jre.ps1（补内嵌 JRE）
 data/        表格、备份、固件库、firmware/ 上传的附件      logs/ 审计流水

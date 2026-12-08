@@ -348,10 +348,10 @@ echo [4/4] creating data / logs ...
 if not exist "%ROOT%\data" mkdir "%ROOT%\data"
 if not exist "%ROOT%\logs" mkdir "%ROOT%\logs"
 if not exist "%ROOT%\data\firmware" mkdir "%ROOT%\data\firmware"
-rem  首次安装：data 里还没有表格就放一份空白模板（templates\firmware-records-template-zmlm88.xlsx），
+rem  首次安装：data 里还没有表格就放一份初始表（templates\zmlm88-software-records.xlsx，含 3 条示例记录），
 rem  放成代码默认的表名 zmlm88-software-records.xlsx，免得第一次打开网页就看到「数据文件不存在」。
 rem  已有 .xlsx 的话一格都不动。
-if not exist "%ROOT%\data\*.xlsx" if exist "%ROOT%\templates\firmware-records-template-zmlm88.xlsx" copy /y "%ROOT%\templates\firmware-records-template-zmlm88.xlsx" "%ROOT%\data\zmlm88-software-records.xlsx" >nul
+if not exist "%ROOT%\data\*.xlsx" if exist "%ROOT%\templates\zmlm88-software-records.xlsx" copy /y "%ROOT%\templates\zmlm88-software-records.xlsx" "%ROOT%\data\zmlm88-software-records.xlsx" >nul
 
 echo.
 echo === install finished, running self-check ===

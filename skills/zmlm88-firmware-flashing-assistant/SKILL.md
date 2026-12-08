@@ -16,7 +16,7 @@ description: 维护「芯片固件版本记录表」并把某一行固件一键�
 - Windows 10/11 + Python 3.11+（服务与所有烧录软件都必须在这台机器上）
 - 厂商工具放项目根的 `sdk\`，代码只按相对路径找；`install.bat` 会自动解 `sdk\sdk-all.zip` 并静默装 STM32CubeProgrammer 到 `sdk\stm32cubeprog`（只烧乐鑫/海思就 `install.bat --skip-st`）
 - 顶栏「串口工具 / Serial tool」按钮直接起 `sdk\hterm088-windows\hterm.exe`，不用额外配置
-- 数据表在 `data\*.xlsx`（多份时必须在 `.env` 写 `ZMLM88_XLSX`）
+- 数据表在 `data\*.xlsx`（多份时必须在 `.env` 写 `ZMLM88_XLSX`）；首次安装由 `templates\zmlm88-software-records.xlsx` 带出 3 条示例记录（ESP32 / STM32F030C8T6 / w63），是示例不是真数据，可删
 
 ## 启动 / 自检 / 停止
 
