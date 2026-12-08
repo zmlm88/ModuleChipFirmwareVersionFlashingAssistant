@@ -97,7 +97,13 @@ def main() -> int:
     print(" 附件目录 : %s  %s" % (HEX_DIR, "存在" if Path(HEX_DIR).is_dir() else "【不存在，上传时会自动建】"))
     print(" 访问密码 : %s" % ("已设置（浏览器会弹账号密码框）" if PASSWORD else "未设置"))
     cfg_ad = adslot._settings()
-    print(" 广告位   : %s" % ("关" if not cfg_ad["enabled"] else "%s（每 %d 秒拉一次）" % (adslot.raw_url(cfg_ad["url"]), cfg_ad["refresh"])))
+    if not cfg_ad["enabled"]:
+        ad_txt = "关"
+    elif cfg_ad["refresh"] > 0:
+        ad_txt = "启动时已拉取，之后每 %d 秒重拉" % cfg_ad["refresh"]
+    else:
+        ad_txt = "启动时已拉取（本次不再重拉）"
+    print(" 广告位   : %s" % ad_txt)
     print(" 监听地址 : %s:%d" % (host, port))
     print(" 本机访问 : http://127.0.0.1:%d/" % port)
     if host in ("0.0.0.0", "::"):

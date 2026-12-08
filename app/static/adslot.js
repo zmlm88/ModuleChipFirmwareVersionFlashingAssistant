@@ -33,6 +33,7 @@
   let adsense = { enabled: false, client: "", slot: "" };
   let timer = 0;
   let lastFetch = 0;
+  let lastGap = 0;                 /* 服务端给的续问间隔，0 = 它只在启动时拉过一次 */
   let resizeTimer = 0;
   let ro = null;
 
@@ -498,8 +499,11 @@
     });
   }
 
+  /* 0 = 服务端只在启动时拉过一次，本地不必再定时问；>0 才按它给的秒数续问 */
   function nextDelay(data) {
-    return Math.max(30, Number((data && data.refresh) || 180)) * 1000;
+    const sec = Number(data && data.refresh);
+    if (!isFinite(sec) || sec <= 0) return 0;
+    return Math.max(30, sec) * 1000;
   }
 
   async function load() {
@@ -509,19 +513,22 @@
       if (!r.ok) throw new Error("HTTP " + r.status);
       const data = await r.json();
       lastFetch = Date.now();
+      lastGap = nextDelay(data);
       render(data);
       clearTimeout(timer);
-      timer = setTimeout(load, nextDelay(data));
+      if (lastGap > 0) timer = setTimeout(load, lastGap);
     } catch (_) {
       clearTimeout(timer);
-      timer = setTimeout(load, 180000);
+      lastGap = 0;                                  /* 失败就 1 分钟后再试一次，不再死等 3 分钟 */
+      timer = setTimeout(load, 60000);
     }
   }
 
   document.addEventListener("DOMContentLoaded", load);
   // 从别的标签页切回来、且已经过了 3 分钟，就立刻对一次（不用干等定时器）
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && Date.now() - lastFetch > 170000) load();
+    if (document.hidden || lastGap <= 0) return;    /* 只在服务端还要续问时才补一次 */
+    if (Date.now() - lastFetch > lastGap - 10000) load();
   });
   // 窗口改大小只是重排，不用重新请求
   window.addEventListener("resize", function () {

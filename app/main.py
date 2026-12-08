@@ -51,7 +51,7 @@ if not XLSX.exists():
     if len(others) == 1:
         XLSX = others[0]
 SHEET = os.getenv("ZMLM88_SHEET", "")            # 留空 = 取第一个工作表
-APP_VERSION = "1.3.2"                              # 发布版本，与 README 的 Version 一行保持一致
+APP_VERSION = "1.3.3"                              # 发布版本，与 README 的 Version 一行保持一致
 PASSWORD = os.getenv("ZMLM88_PASSWORD", "")      # 非空 = 启用 HTTP Basic 认证
 USER_NAME = os.getenv("ZMLM88_USER", "zmlm88")
 BACKUP_KEEP = int(os.getenv("ZMLM88_BACKUP_KEEP", "3"))
@@ -1460,7 +1460,7 @@ def healthzZMLM88():
 
 @app.get("/api/ad")
 def api_adZMLM88(lang: str = "", cid: str = ""):
-    """广告位：远端 txt 内容的当前一条（后端每 N 秒拉一次，见 app/adslot.py）。
+    """广告位：远端 txt 内容的当前一条（后端在服务启动时拉一次，见 app/adslot.py）。
 
     一次给三个位置（top 顶栏小条 / bottom 表格下方通栏 / corner 右下角小卡），
     前端挑自己要用的；lang 用来分出「中文广告 / 英文广告」（以后接 Google 就靠这个分流）。

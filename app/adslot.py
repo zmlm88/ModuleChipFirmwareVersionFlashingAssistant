@@ -71,11 +71,12 @@ def _settings() -> dict:
     url = (str(_env("ZMLM88_AD_URL", DEFAULT_URL)).strip() or DEFAULT_URL)
     enabled = str(_env("ZMLM88_AD_ENABLE", "1")).strip().lower() not in ("0", "false", "off", "no")
     try:
-        refreshZMLM88 = int(str(_env("ZMLM88_AD_REFRESH", "180")).strip() or 180)
+        gap = int(str(_env("ZMLM88_AD_REFRESH", "0")).strip() or 0)
     except ValueError:
-        refreshZMLM88 = 180
-    refreshZMLM88 = max(30, min(refreshZMLM88, 24 * 3600))          # 太短没必要，太长没意义
-    return {"url": url, "enabled": enabled, "refresh": refreshZMLM88}
+        gap = 0
+    # 0（默认）= 只在服务启动那一刻拉一次，之后不再轮询；写 >0 才按秒定时重拉
+    gap = 0 if gap <= 0 else max(30, min(gap, 24 * 3600))
+    return {"url": url, "enabled": enabled, "refresh": gap}
 
 
 def _env(key: str, default: str) -> str:
@@ -290,8 +291,8 @@ def _fetch_text(url: str, timeout: int = 10) -> str:
     return data.decode("utf-8", "replace")
 
 
-def refreshZMLM88() -> bool:
-    """拉一次并更新缓存。返回是否拿到可用内容。"""
+def refreshZMLM88(timeout: int = 10) -> bool:
+    """拉一次并更新缓存。返回是否拿到可用内容。timeout 给启动那次用短一点的。"""
     cfg = _settings()
     if not cfg["enabled"]:
         with _lock:
@@ -300,7 +301,7 @@ def refreshZMLM88() -> bool:
         return False
     src = raw_url(cfg["url"])
     try:
-        text = _fetch_text(src)
+        text = _fetch_text(src, timeout)
         items = parseZMLM88(text)
         try:
             CACHE.parent.mkdir(parents=True, exist_ok=True)
@@ -331,22 +332,35 @@ def refreshZMLM88() -> bool:
 
 
 def _loop() -> None:
+    """首拉已经由 startZMLM88() 同步做完，这里只负责按间隔续拉。"""
     while True:
+        gap = _settings()["refresh"]
+        if gap <= 0:                                   # 运行中把间隔改成 0 也不再空转
+            return
+        time.sleep(gap)
         try:
             refreshZMLM88()
         except Exception:
             pass
-        time.sleep(_settings()["refresh"])
 
 
 def startZMLM88() -> None:
-    """起后台线程（重复调用没副作用）。"""
+    """启动就拉一次（同步，最多等 4 秒），之后要不要续拉看 ZMLM88_AD_REFRESH。
+
+    默认 refresh = 0：只在这次启动（开机后打开本工具）拉一次，页面全程用同一份内容；
+    写 >0 才起后台线程按秒续拉。重复调用没副作用。
+    """
     global _started
     with _lock:
         if _started:
             return
         _started = True
-    threading.Thread(target=_loop, name="adslot", daemon=True).start()
+    try:
+        refreshZMLM88(timeout=4)                       # 首屏就要有内容，别等定时器（断网最多等 4 秒就走缓存）
+    except Exception:
+        pass
+    if _settings()["refresh"] > 0:
+        threading.Thread(target=_loop, name="adslot", daemon=True).start()
 
 
 def _adsenseZMLM88(lang: str) -> dict:
