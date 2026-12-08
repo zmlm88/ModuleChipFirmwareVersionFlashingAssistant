@@ -51,7 +51,7 @@ if not XLSX.exists():
     if len(others) == 1:
         XLSX = others[0]
 SHEET = os.getenv("ZMLM88_SHEET", "")            # 留空 = 取第一个工作表
-APP_VERSION = "1.3.3"                              # 发布版本，与 README 的 Version 一行保持一致
+APP_VERSION = "1.3.4"                              # 发布版本，与 README 的 Version 一行保持一致
 PASSWORD = os.getenv("ZMLM88_PASSWORD", "")      # 非空 = 启用 HTTP Basic 认证
 USER_NAME = os.getenv("ZMLM88_USER", "zmlm88")
 BACKUP_KEEP = int(os.getenv("ZMLM88_BACKUP_KEEP", "3"))
@@ -2146,7 +2146,10 @@ def _job_update(job_id: str, **fields) -> dict | None:
 def _run_job(job: dict) -> None:
     """后台线程：真的去开烧录软件、填配置，再把结果写回任务。"""
     job_id = job["id"]
-    _job_update(job_id, status="running", started_at=_now(), message="正在打开烧录软件…")
+    # 提示跟着界面语言走：英文界面上不该冒出中文（以前这里固定写中文）
+    _job_update(job_id, status="running", started_at=_now(),
+                message="Opening the programmer tool…" if str(job.get("lang") or "").startswith("en")
+                else "正在打开烧录软件…")
     try:
         res = flasher.runZMLM88(job)
     except Exception as exc:                      # flasher 自己会兜异常，这里只是最后一道

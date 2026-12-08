@@ -3,3 +3,5 @@
 *.bat -text
 *.ps1 -text
 *.sh text eol=lf
+*.gif binary
+*.png binary

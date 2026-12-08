@@ -1,9 +1,13 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-芯片固件版本记录表 + 一键把某一行填进本机厂商烧录工具。**全部跑在一台 Windows 上**：一个 FastAPI 进程同时提供网页、原地读写 xlsx、驱动各厂商烧录工具，不需要 nginx、不需要烧录 Agent、不用连服务器。端口 **9494**，界面默认英文、可切中文。版本 **v1.3.2**。
+芯片固件版本记录表 + 一键把某一行填进本机厂商烧录工具。**全部跑在一台 Windows 上**：一个 FastAPI 进程同时提供网页、原地读写 xlsx、驱动各厂商烧录工具，不需要 nginx、不需要烧录 Agent、不用连服务器。端口 **9494**，界面默认英文、可切中文。版本 **v1.3.4**。
 
 > **English**: a single-PC tool that serves an Excel-style firmware record table over HTTP and drives the
 > vendor flashers (Espressif / HiSilicon / STM32CubeProgrammer) with the row you picked.
+
+选中一行点「Inject to programmer」，乐鑫烧录工具自己弹出来，文件路径、下载行、offset `0x0` 已经填好 —— 只剩 START 要人点：
+
+![选中一行点 Inject to programmer，乐鑫烧录工具自动弹出并把文件填好](demo.gif)
 
 ```cmd
 install.bat      :: 一次性：建 .venv + 装依赖 + 生成 .env + 解 sdk 整包 + 自检
@@ -59,8 +63,7 @@ logs/        审计流水（逐行哈希链），随服务启动生成
 | `ZMLM88_USER` / `ZMLM88_PASSWORD` | 留空 = 不鉴权 |
 | `ZMLM88_XLSX` | 表格路径，留空 = `data\` 里唯一那份 |
 | `ZMLM88_HEX_DIR` | 附件目录，默认 `data\firmware` |
-
-旧版 `SEEKCO_*` 变量会自动映射并改写，老 `.env` 直接拷过来就能用。
+。
 
 ## 自检与排错
 
@@ -79,8 +82,9 @@ ST 装不上就单独跑 `tools\install-stm32.ps1`（日志在 `sdk\.stwork\inst
 
 ## 版本
 
-当前 **v1.3.3**。页脚显示版本号。
+当前 **v1.3.4**。页脚显示版本号。
 
+- **1.3.4**（2026-12-08）：英文界面下的任务提示不再混中文 —— 「正在打开烧录软件…」与任务状态文案按界面语言输出。
 - **1.3.3**（2026-12-08）：远端内容的拉取时机改为「服务启动时拉一次」—— 启动那一刻同步取回，首屏就能用；默认不再每 3 分钟自动重取（`.env` 里写了间隔秒数才恢复）；启动横幅只报拉取状态，不再打印来源地址。
 - **1.3.2**（2026-12-08）：`sdk-all.zip` 里装入了可直接解压使用的便携 `python313\`，首次安装不再依赖 Python 安装器的静默安装（个别机器上 `/quiet` 装不上，会卡在 `[1]` 报错）；静默安装保留为后备，并补上安装器退出码、`logs\python-install.log` 与失败时自动打开图形安装器；pip 安装改为国内镜像优先（清华 → 阿里 → 官方），直连 PyPI 常在半途断流。
 - **1.3.1**（2026-12-08）：安装与自检输出全部改成英文；修复 STM32 静默安装脚本在 Windows PowerShell 5.1 下解析失败（脚本原为 UTF-8 无 BOM，中文被按 GBK 解码，引号配对错位）；`install.bat` 的中文注释在 `chcp 65001` 下会被 cmd 截断成命令，已全部换成英文；pip 安装加「默认源 → 清华镜像 → 阿里云镜像」三级回退并放宽重试。
