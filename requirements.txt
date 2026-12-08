@@ -1,5 +1,5 @@
 # ModuleChipFirmwareVersionFlashingAssistant · Copyright (c) 2026 zmlm88 <zmlm88@126.com>
-# 许可见 LICENSE
+
 
 fastapi>=0.115
 uvicorn>=0.30

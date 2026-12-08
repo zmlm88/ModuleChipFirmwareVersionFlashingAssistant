@@ -70,15 +70,6 @@ stop.bat                             :: 停服务（按端口杀进程）
 | 端口 9494 被占 | 旧进程没退 | `stop.bat`，或 `start.bat --port 8088` |
 | 页面看着是旧版 | 前端缓存 | 版本号在 `app\static\index.html`（`?v=` 四处 + 右下角 `.ver` 要一起改） |
 
-## 代码地图
-
-- `app\main.py` — 全部 HTTP 接口 + xlsx 读写 + 任务调度（`_run_job`）
-- `app\flasher.py` — 后端分派（乐鑫 / 海思 / STM32，其余芯片直接拒绝）；`_abs_path()` 是相对路径解析的唯一入口
-- `app\espflash.py` / `app\hisilicon.py` / `app\stcubeprog.py` — 三家厂商后端（`app\stm32prog.py` 只管找 ST 的安装位置，体检用）
-- `app\serve.py` — 启动器（读 .env、起 uvicorn、开浏览器）；`app\env.py` — .env 解析
-- `app\static\` — `index.html` / `app.js` / `style.css` / `i18n.js`（表格页，无框架）
-- 界面语言：默认英文，「更多」菜单里的 `#langSel` 下拉切换；`i18n.js` 在渲染后用 DOM 遍历翻界面文案，`data-no-i18n` 保护 xlsx 数据。加词改 `DICT`，带数字/名字的句子改 `RULES`；切换靠 `location.reload()`。
-
 ---
 
 © 2026 zmlm88 <zmlm88@126.com> · 许可见仓库根目录 [`LICENSE`](../../../LICENSE)（非商业自用可自由修改；商用、再分发需书面授权）

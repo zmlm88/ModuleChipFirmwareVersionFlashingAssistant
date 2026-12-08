@@ -1,77 +1,83 @@
-ZMLM88 SOFTWARE LICENSE  /  ZMLM88 软件许可协议
+ZMLM88 SOFTWARE LICENSE
 Version 1.1  ·  2026-12-08
 
 Copyright (c) 2026 zmlm88 <zmlm88@126.com>
-All rights reserved.  /  保留所有权利。
+All rights reserved.
 
-本协议适用于 ModuleChipFirmwareVersionFlashingAssistant（下称「本作品」）：
-本仓库内的全部源码、脚本、文档、界面、随其提供的 Agent Skill 说明（SKILL.md）与其中体现的实现方法。
+This licence covers ModuleChipFirmwareVersionFlashingAssistant (the "Work"): all source code,
+scripts, documentation and UI in this repository, together with the Agent Skill description
+shipped with it (SKILL.md) and the implementation methods it describes.
 
-本作品的官方发布渠道仅为著作权人 zmlm88 本人的 GitHub 仓库与 skill 市场上的作者账号；
-其它来源的副本、转述或二次打包不视为已获授权。
-
-------------------------------------------------------------------------
-一、允许的使用方式
-
-1. 个人学习、研究、自用：可以在自己或自己团队的电脑上安装、运行、修改本作品，
-   用于非商业目的（含个人开发调试、教学演示、技术评估）。
-2. 修改与二次开发：可以修改源码以满足自身非商业需求；修改后的版本在自行使用或
-   非商业分享时，必须保留原有版权声明、作者署名与本协议全文，并在显著位置注明
-   「基于 zmlm88 的 ModuleChipFirmwareVersionFlashingAssistant 修改」。
+The only official distribution channels for the Work are the copyright holder's own GitHub
+repository and the author's account on skill marketplaces. Copies, restatements or repackaging
+obtained from any other source are not licensed.
 
 ------------------------------------------------------------------------
-二、需要事先书面授权的行为
+1. PERMITTED USE
 
-以下行为必须取得著作权人 zmlm88 的书面授权（zmlm88@126.com）：
-
-1. 商业使用：任何以营利为目的的使用，包括但不限于对外销售、随硬件产品捆绑销售、
-   作为收费服务或产品的组成部分、在企业内部用于营利性生产环节。
-2. 再分发：以任何形式向第三方提供本作品或其实质性部分，包括开源仓库镜像、
-   fork 后公开发布、网盘/论坛二次打包、装入商业或免费产品分发。
-3. 以本作品为基础提供托管服务（SaaS）或对外提供等价功能的服务。
-4. 使用本作品的项目名称、作者署名、构建指纹、界面标识进行宣传、背书或暗示关联。
-
-------------------------------------------------------------------------
-三、禁止的行为
-
-1. 删除、隐藏、篡改任何版权声明、作者署名、许可协议文本、构建指纹或完整性标记
-   （含源码中的版权头、运行时的作者指纹、日志中的审计链、表格文件中的作者属性）。
-2. 将本作品或其代码以自己或他人的名义发布、登记著作权、申请专利或作为自有作品主张权利。
-3. 移除或规避本作品中的授权校验、水印、指纹等识别机制后继续使用或分发。
-4. 任何违反中华人民共和国法律法规的使用。
+1. Personal study, research and self-use. You may install, run and modify the Work on your own
+   or your team's machines for non-commercial purposes, including personal development and
+   debugging, teaching demonstrations and technical evaluation.
+2. Modification and derivative work. You may modify the source code to meet your own
+   non-commercial needs. When using or non-commercially sharing a modified version, you must
+   keep the original copyright notices, the author's name and the full text of this licence,
+   and clearly state that it is "based on zmlm88's ModuleChipFirmwareVersionFlashingAssistant".
 
 ------------------------------------------------------------------------
-四、第三方组件
+2. ACTS THAT REQUIRE PRIOR WRITTEN PERMISSION
 
-1. 本作品调用的第三方烧录工具（如意法半导体 STM32CubeProgrammer、乐鑫 Flash Download
-   Tool、华为海思 BurnTool、XW16Pro、hterm 等）版权归各自权利人，适用其各自许可；
-   本仓库不重新分发这些工具，使用者应自行从官方渠道获取并遵守其条款。
-2. 本作品依赖的开源库（FastAPI、Uvicorn、openpyxl、pywinauto 等）适用其各自开源许可，
-   与本协议不冲突；就本作品自身代码而言，以本协议为准。
+The following require prior written permission from the copyright holder zmlm88
+(zmlm88@126.com):
 
-------------------------------------------------------------------------
-五、免责声明
-
-本作品按「现状」提供，不附带任何明示或默示的担保，包括但不限于适销性、特定用途
-适用性与不侵权的担保。烧录操作可能损坏芯片、板卡或数据，使用者须自行承担全部风险。
-在任何情况下，作者均不对因使用或无法使用本作品而产生的任何直接、间接、偶然、
-特殊或后果性损害承担责任。
-
-------------------------------------------------------------------------
-六、协议的终止
-
-违反本协议任一条款，本协议授予的全部权利立即自动终止，使用者须立即停止使用并删除
-全部副本。协议终止不影响著作权人追究违约责任及其他法律责任的权利。
+1. Commercial use. Any use for profit, including but not limited to resale, bundling with
+   hardware products, inclusion in a paid service or product, or use in a revenue-generating
+   production process inside a company.
+2. Redistribution. Providing the Work, or a substantial part of it, to any third party in any
+   form, including open-source mirrors, public forks, repackaging for file-sharing sites or
+   forums, or bundling into commercial or free products.
+3. Offering a hosted service (SaaS) based on the Work, or a service that provides equivalent
+   functionality.
+4. Using the Work's project name, author's name, build fingerprint or UI marks for promotion,
+   endorsement, or to imply an association with the author.
 
 ------------------------------------------------------------------------
-English summary (the Chinese text above prevails)
+3. PROHIBITED ACTS
 
-Permission is granted to install, run and modify this work for personal, academic and
-internal non-commercial evaluation, provided all copyright notices, the author's name and
-this license remain intact and modifications are clearly marked. Any commercial use,
-redistribution, or hosted service requires prior written permission from the copyright
-holder. Removing or altering copyright notices, authorship marks, build fingerprints or
-integrity markers is prohibited. Third-party flashing tools remain under their own
-licenses. The work is provided "AS IS", without warranty of any kind.
+1. Removing, hiding or altering any copyright notice, authorship mark, licence text, build
+   fingerprint or integrity marker, including the copyright headers in the source, the runtime
+   author fingerprint, the audit chain in the logs, and the author property in the spreadsheet.
+2. Publishing the Work or its code under your own or someone else's name, registering copyright
+   in it, applying for patents on it, or claiming it as your own work.
+3. Continuing to use or distribute the Work after removing or circumventing its licence checks,
+   watermarks, fingerprints or other identification mechanisms.
+4. Any use that violates the laws and regulations of the People's Republic of China.
+
+------------------------------------------------------------------------
+4. THIRD-PARTY COMPONENTS
+
+1. The third-party flashing tools the Work drives (for example STMicroelectronics
+   STM32CubeProgrammer, Espressif Flash Download Tool, Huawei HiSilicon BurnTool, XW16Pro,
+   hterm) remain the property of their respective owners and are governed by their own
+   licences. This repository does not redistribute them; obtain them from official channels
+   and comply with their terms.
+2. The open-source libraries the Work depends on (FastAPI, Uvicorn, openpyxl, pywinauto and
+   others) are governed by their own open-source licences, which do not conflict with this
+   licence. For the Work's own code, this licence prevails.
+
+------------------------------------------------------------------------
+5. DISCLAIMER OF WARRANTY
+
+The Work is provided "AS IS", without warranty of any kind, express or implied, including but
+not limited to the warranties of merchantability, fitness for a particular purpose and
+non-infringement. Flashing operations can damage chips, boards or data; you bear all risk. In
+no event shall the author be liable for any direct, indirect, incidental, special or
+consequential damages arising from the use of, or the inability to use, the Work.
+
+------------------------------------------------------------------------
+6. TERMINATION
+
+Any breach of any term of this licence automatically terminates all rights granted here. You
+must immediately stop using the Work and delete all copies. Termination does not affect the
+copyright holder's right to pursue damages and other legal remedies.
 
 Licensing contact: zmlm88@126.com

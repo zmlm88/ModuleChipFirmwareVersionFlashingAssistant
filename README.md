@@ -1,107 +1,204 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-芯片固件版本记录表 + 一键把某一行填进本机厂商烧录工具。**全部跑在一台 Windows 上**：一个 FastAPI 进程同时提供网页、原地读写 xlsx、驱动各厂商烧录工具，不需要 nginx、不需要烧录 Agent、不用连服务器。端口 **9494**，界面默认英文、可切中文。版本 **v1.3.5**。
+A firmware version record table, plus one click to push a row into the vendor flashing tool on
+this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
+reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
+agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
+Version **v1.3.6**.
 
-> **English**: a single-PC tool that serves an Excel-style firmware record table over HTTP and drives the
-> vendor flashers (Espressif / HiSilicon / STM32CubeProgrammer) with the row you picked.
+Select a row and hit **Inject to programmer**: the Espressif tool opens by itself with the file
+path, download row and offset `0x0` already filled in — only START is left for a human to click.
 
-选中一行点「Inject to programmer」，乐鑫烧录工具自己弹出来，文件路径、下载行、offset `0x0` 已经填好 —— 只剩 START 要人点：
-
-![选中一行点 Inject to programmer，乐鑫烧录工具自动弹出并把文件填好](demo.gif)
+![Select a row, click Inject to programmer, and the Espressif tool opens with the file already filled in](demo.gif)
 
 ```cmd
-install.bat      :: 一次性：建 .venv + 装依赖 + 生成 .env + 解 sdk 整包 + 自检
-start.bat        :: 日常：起服务并打开 http://127.0.0.1:9494/
-stop.bat         :: 停服务
+install.bat      :: one-time: create .venv + install deps + generate .env + unpack sdk + self-check
+start.bat        :: daily: start the service and open http://127.0.0.1:9494/
+stop.bat         :: stop the service
 ```
 
-## 快速开始
+## Quick start
 
-1. Python 不用先装：`install.bat` 先找系统里的 `py -3` / `python`；找不到就把 `sdk\sdk-all.zip` 里的 `python313\` 直接解到 `sdk\python313` 用 —— 不安装、不要管理员、不写注册表和 PATH、不会被安全软件拦。zip 里还留着一份 30 MB 安装器，只有便携副本缺失时才退回静默安装。机器上已有 Python 3.11+ 就完全跳过这一步。
-2. 从本仓库 Release 下载 `sdk-all.zip`，放到 `sdk\` 下（339.4 MB，含乐鑫 / 海思 / 串口 / ST 四套工具 + 便携 Python 3.13）；SHA-256 应为 `E15FC6ADC0D19646D443D6322DA6BC00F14A0DAA6EF89A42A87EF6E85A86EC6B`。
-3. 双击 `install.bat`（会把 `sdk-all.zip` 解到 `sdk\`，并把 STM32CubeProgrammer 静默装进 `sdk\stm32cubeprog`），再双击 `start.bat`。
-4. 表格放 `data\`，默认读 `data\zmlm88-software-records.xlsx`（`data\` 里有且只有一份 xlsx 时自动用它，文件名不限）。`data\` 里还没有 xlsx 时，`install.bat` 会把 `templates\zmlm88-software-records.xlsx` 拷成上面这个名字 —— 三个段 ESP32 / STM32 / HiSilicon 各带一条示例记录（ESP32、STM32F030C8T6、w63），照着改或直接删掉都行。
+1. No need to install Python first. `install.bat` looks for `py -3` / `python` on the system; if
+   neither is found it unpacks the portable `python313\` from `sdk\sdk-all.zip` into
+   `sdk\python313` — nothing is installed, no admin rights, nothing written to the registry or
+   PATH, no antivirus prompts. The zip still carries a 30 MB installer, used only when the
+   portable copy is missing. Already have Python 3.11+? This step is skipped entirely.
+2. Download `sdk-all.zip` from this repository's Release and drop it into `sdk\` (339.4 MB;
+   Espressif / HiSilicon / serial / ST toolchains plus portable Python 3.13). SHA-256 must be
+   `E15FC6ADC0D19646D443D6322DA6BC00F14A0DAA6EF89A42A87EF6E85A86EC6B`.
+3. Run `install.bat` (unpacks `sdk-all.zip` into `sdk\` and installs STM32CubeProgrammer silently
+   into `sdk\stm32cubeprog`), then run `start.bat`.
+4. Put the spreadsheet in `data\`; by default it reads `data\zmlm88-software-records.xlsx` (when
+   `data\` holds exactly one xlsx, that one is used whatever its name). With no xlsx present,
+   `install.bat` copies `templates\zmlm88-software-records.xlsx` to that name — three sections
+   (ESP32 / STM32 / HiSilicon) with one sample row each (ESP32, STM32F030C8T6, w63). Edit them or
+   delete them as you like.
 
-只想本机用：`start.bat --host 127.0.0.1`。给别人用：放行 9494 入站，访问 `http://<本机IP>:9494/`。
+Local only: `start.bat --host 127.0.0.1`. Sharing on the LAN: allow inbound 9494, then browse
+`http://<machine-ip>:9494/`.
 
-## 能做什么
+## What it does
 
-- **表就是网页**：按品类分段，行号 / 品类名黄块 / 合并表头 / 段间空行照 Excel 还原；双击改、Ctrl+S 存，每次保存前自动备份到 `data\backups\`（只留最近 3 份，`.env` 的 `ZMLM88_BACKUP_KEEP` 可改）。「Chip / Firmware file / Remarks / Time」四列（表头连同数据）在 Excel 里统一底端靠左，数字也不再被 Excel 推到右边；表头中英文都认。
-- **顶栏**：常用动作只留「串口工具 / 注入到编程器 / 批量删除」，重载、历史备份、下载 xlsx、新增品类、语言切换、编辑者名字收进右侧「更多」菜单；文件名一行显示，悬停可看工作表、行列范围与最后保存时间。
-- **增删改**：加记录、加品类、删一行、删整段、批量删、拖动整段调序、整段折叠。
-- **附件**：每行上传 / 下载 / 删除固件，落在 `data\firmware\`，存盘名自动改成「芯片_文件_上传时间」+ 原后缀（如 `MCU_ws53_liteos_app_all_in_one_20261207-225500.fwpkg`）；表里「Firmware file」仍记原始文件名，注入时按这个前缀找最新那份。**改了「芯片」或「Firmware file」保存后，已上传的附件会跟着改名**，注入和下载都按新名字找，不用重传。
-- **一键注入**：选中一行点「注入到编程器」，按芯片自动分流到乐鑫 Flash Download Tool、海思 BurnTool 或 ST 的 STM32CubeProgrammer，把文件与参数填好，**写入 / 开始烧录仍由人点**；三类之外的芯片会直接提示「没有对应的烧录通道」，不误启动软件。
-- **串口工具**：顶栏按钮直接拉起串口助手——中文界面开 `sdk\scomm\scomm.exe`，英文界面开 `sdk\hterm088-windows\hterm.exe`，没放就互相退回，按钮不会点空。单击：没开就起、已开就置前（最小化会先还原）；双击：再开一个并排摆到右边；右键：一键全关。scomm 点 X 时的「关闭按钮默认操作」小框由常驻看门线程替你选「退出系统」，不会关不掉。想彻底换回 HTerm 就把 `.env` 的 `ZMLM88_SERIAL_ZH` 改成 `hterm`。
-- **中英切换**：界面文案、注入任务的提示都按当前语言出（英文界面不掺中文），**表格文件跟着走**——页面加载时按当前语言把 xlsx 里的表头与表尾联系方式改写一遍，记录数据一格不动；文件正被 Excel 打开时只提示一句。老表里中英表头混着写也照样认。
+- **The table is the page.** Sections per category, with row numbers, yellow category blocks,
+  merged headers and spacer rows mirroring the Excel layout. Double-click to edit, Ctrl+S to
+  save; every save backs up to `data\backups\` first (the last 3 are kept, `ZMLM88_BACKUP_KEEP`
+  in `.env` changes that). The four columns "Chip / Firmware file / Remarks / Time" (headers and
+  data alike) are bottom-left aligned in Excel, and numbers are no longer pushed to the right by
+  Excel. Headers are recognised in both Chinese and English.
+- **Top bar.** Only the everyday actions stay visible (Serial tool / Inject to programmer / Bulk
+  delete); reload, backup history, download xlsx, add category, language switch and editor name
+  live under the "More" menu on the right. The file name sits on one line — hover to see the
+  worksheet, the used range and the last save time.
+- **Add, edit, delete.** Add a record, add a category, delete a row, delete a whole section, bulk
+  delete, drag a section to reorder, collapse a section.
+- **Attachments.** Upload / download / delete firmware per row, stored in `data\firmware\` with
+  the on-disk name rewritten to `chip_file_timestamp` plus the original extension (for example
+  `MCU_ws53_liteos_app_all_in_one_20261207-225500.fwpkg`). The "Firmware file" column keeps the
+  original name, and injection looks up the newest file with that prefix. **Rename "Chip" or
+  "Firmware file" and save — the uploaded attachment is renamed to match**, so injection and
+  download keep working without re-uploading.
+- **One-click inject.** Select a row and hit "Inject to programmer"; it routes by chip to the
+  Espressif Flash Download Tool, HiSilicon BurnTool or ST's STM32CubeProgrammer and fills in the
+  file and parameters. **Erase / START is still yours to click.** Chips outside these three
+  families get a plain "no flashing channel for this chip" message instead of the wrong tool
+  being launched.
+- **Serial tool.** The top-bar button launches a serial assistant — `sdk\scomm\scomm.exe` on the
+  Chinese UI, `sdk\hterm088-windows\hterm.exe` on the English one, each falling back to the other
+  if missing, so the button is never dead. Single click: launch if not running, otherwise bring
+  to front (restoring it first if minimised). Double click: open another one side by side on the
+  right. Right click: close them all. The "default close button action" dialog scomm shows on X
+  is answered for you by a resident watcher thread (it picks "exit the program"), so the window
+  never refuses to close. Want HTerm everywhere? Set `ZMLM88_SERIAL_ZH=hterm` in `.env`.
+- **Chinese / English.** UI text and injection job messages follow the active language (no
+  Chinese leaking into the English UI), and **the spreadsheet follows too** — on page load the
+  header row and the contact line in the footer are rewritten in the current language while
+  record data is left untouched; if Excel has the file open you get a one-line notice. Sheets
+  with mixed Chinese/English headers are still recognised.
 
-> **英文版 Windows**：本工具自己按 UTF-8 读写所有文本、bat 里 `chcp 65001`，不依赖系统代码页；注入时认的是「控件结构 + 中英双语文案」。**真机只在中文 Windows 上跑过**，英文系统是按双语文案与结构识别做的兼容。
+> **English Windows.** The tool reads and writes all text as UTF-8 and runs `chcp 65001` in the
+> bat files, so it does not depend on the system code page; injection recognises controls by
+> structure plus bilingual labels. **It has only been run on Chinese Windows** — English Windows
+> support is built from those bilingual labels and control structure, not from a real test.
 
-## 目录
+## Layout
 
 ```
-app/         FastAPI 后端（main / flasher / espflash / hisilicon / stcubeprog / stm32prog / serve / check / env）+ static 前端
-skills/      给 AI Agent 的 SKILL.md
-templates/   初始记录表（zmlm88-software-records.xlsx，含 3 条示例记录）
-sdk/         厂商工具，按相对路径找，整目录不进 git（由 sdk-all.zip 提供）
-tools/       install-stm32.ps1（ST 安装兜底）、fix-st-jre.ps1（补内嵌 JRE）
-data/        运行期数据，仓库里只留目录骨架（.gitkeep），数据文件不入库
-  ├─ zmlm88-software-records.xlsx   记录表，首次安装从 templates\ 拷过来
-  ├─ backups\                       每次保存前的自动备份（留最近 3 份）
-  └─ firmware\                      上传的固件，注入时按「芯片_文件_时间」前缀找最新那份
-logs/        审计流水（逐行哈希链），随服务启动生成
+app/         FastAPI backend (main / flasher / espflash / hisilicon / stcubeprog / stm32prog / serve / check / env) + static frontend
+skills/      SKILL.md for AI agents
+templates/   starter spreadsheet (zmlm88-software-records.xlsx, 3 sample rows)
+sdk/         vendor tools, resolved by relative path, never committed (supplied by sdk-all.zip)
+tools/       install-stm32.ps1 (ST install fallback), fix-st-jre.ps1 (restore the embedded JRE)
+data/        runtime data; only the directory skeleton (.gitkeep) is in the repo
+  ├─ zmlm88-software-records.xlsx   the record table, copied from templates\ on first install
+  ├─ backups\                       automatic pre-save backups (last 3 kept)
+  └─ firmware\                      uploaded firmware, injection picks the newest by "chip_file_time"
+logs/        audit trail (per-line hash chain), created when the service starts
 ```
 
-`data\` 与 `logs\` 里除了 `.gitkeep` 之外的东西都不进版本库：记录表、上传的固件、备份、日志都是各自机器上的数据，`install.bat` 首次运行时会建齐目录并放入初始表。
+Everything under `data\` and `logs\` except `.gitkeep` stays out of the repository: the table,
+uploaded firmware, backups and logs are each machine's own data, and `install.bat` creates the
+folders and drops in the starter table on first run.
 
-## 配置
+## Configuration
 
-`.env`，变量前缀 `ZMLM88_`（`install.bat` 会从 `.env.example` 生成）。常用几项：
+`.env`, variable prefix `ZMLM88_` (`install.bat` generates it from `.env.example`). The common
+few:
 
-| 键 | 说明 |
+| Key | Meaning |
 | --- | --- |
-| `ZMLM88_PUBLIC_PORT` | 端口，默认 9494 |
-| `ZMLM88_USER` / `ZMLM88_PASSWORD` | 留空 = 不鉴权 |
-| `ZMLM88_XLSX` | 表格路径，留空 = `data\` 里唯一那份 |
-| `ZMLM88_HEX_DIR` | 附件目录，默认 `data\firmware` |
-。
+| `ZMLM88_PUBLIC_PORT` | port, 9494 by default |
+| `ZMLM88_USER` / `ZMLM88_PASSWORD` | empty = no authentication |
+| `ZMLM88_XLSX` | spreadsheet path; empty = the only xlsx in `data\` |
+| `ZMLM88_HEX_DIR` | attachment folder, `data\firmware` by default |
 
-## 自检与排错
+## Self-check and troubleshooting
 
 ```powershell
-.venv\Scripts\python.exe -m app.check              :: 环境 / 目录 / 各工具路径
-.venv\Scripts\python.exe -m app.flasher --probe    :: 注入前先看能不能找到窗口和控件
+.venv\Scripts\python.exe -m app.check              :: environment / folders / tool paths
+.venv\Scripts\python.exe -m app.flasher --probe    :: check windows and controls before injecting
 ```
 
-ST 装不上就单独跑 `tools\install-stm32.ps1`（日志在 `sdk\.stwork\install.log`）。STM32CubeProgrammer 的图形界面一闪就退、CLI 却正常，是它自带的 JRE 没拷全（缺 `bin\jre\bin\glass.dll` 等 60 个本地库）；`install.bat` 会自检并自动补，也可单独跑 `tools\fix-st-jre.ps1`，补丁 `sdk\stm32cubeprog-jre-2.24.0.zip` 在 Release 里。
+If the ST install fails, run `tools\install-stm32.ps1` on its own (log at
+`sdk\.stwork\install.log`). When STM32CubeProgrammer's GUI flashes and quits while the CLI works
+fine, its bundled JRE was copied incompletely (about 60 native libraries missing, such as
+`bin\jre\bin\glass.dll`); `install.bat` checks and repairs this automatically, or run
+`tools\fix-st-jre.ps1` directly — the patch `sdk\stm32cubeprog-jre-2.24.0.zip` ships in the
+Release.
 
-## 作为 Agent Skill
+## As an Agent Skill
 
-入口是 [`skills/zmlm88-firmware-flashing-assistant/SKILL.md`](skills/zmlm88-firmware-flashing-assistant/SKILL.md)，把该目录拷到客户端认的 skill 目录即可（Claude Code：`~/.claude/skills/`；通用：`~/.agents/skills/`；豆包办公：`<workspace>/.user_skills/`）。
+The entry point is
+[`skills/zmlm88-firmware-flashing-assistant/SKILL.md`](skills/zmlm88-firmware-flashing-assistant/SKILL.md).
+Copy that folder into the skill directory your client reads (Claude Code: `~/.claude/skills/`;
+generic: `~/.agents/skills/`; Doubao Office: `<workspace>/.user_skills/`).
 
-发布：GitHub 建 public 仓库 → `git remote add origin <url>` → `git push -u origin main` → 在 Release 传 `sdk-all.zip`；Smithery 用 `npm i -g @smithery/cli` → `smithery auth login` → `smithery skill publish skills/zmlm88-firmware-flashing-assistant --namespace <你的用户名>`；skillsmp.com 只爬公开仓库里的 `SKILL.md`，push 后等索引即可。
+Publishing: create a public GitHub repo → `git remote add origin <url>` → `git push -u origin
+main` → upload `sdk-all.zip` to the Release. For Smithery: `npm i -g @smithery/cli` →
+`smithery auth login` → `smithery skill publish skills/zmlm88-firmware-flashing-assistant
+--namespace <your-username>`. skillsmp.com crawls `SKILL.md` in public repositories, so just wait
+for indexing after pushing.
 
-## 版本
+## Version
 
-当前 **v1.3.5**。页脚显示版本号。
+Currently **v1.3.6**. The footer shows the version.
 
-- **1.3.5**（2026-12-08）：去掉 `.env` 的旧前缀兼容层，配置只认 `ZMLM88_`，代码里不再保留另一套前缀。
-- **1.3.4**（2026-12-08）：英文界面下的任务提示不再混中文 —— 「正在打开烧录软件…」与任务状态文案按界面语言输出。
-- **1.3.3**（2026-12-08）：远端内容的拉取时机改为「服务启动时拉一次」—— 启动那一刻同步取回，首屏就能用；默认不再每 3 分钟自动重取（`.env` 里写了间隔秒数才恢复）；启动横幅只报拉取状态，不再打印来源地址。
-- **1.3.2**（2026-12-08）：`sdk-all.zip` 里装入了可直接解压使用的便携 `python313\`，首次安装不再依赖 Python 安装器的静默安装（个别机器上 `/quiet` 装不上，会卡在 `[1]` 报错）；静默安装保留为后备，并补上安装器退出码、`logs\python-install.log` 与失败时自动打开图形安装器；pip 安装改为国内镜像优先（清华 → 阿里 → 官方），直连 PyPI 常在半途断流。
-- **1.3.1**（2026-12-08）：安装与自检输出全部改成英文；修复 STM32 静默安装脚本在 Windows PowerShell 5.1 下解析失败（脚本原为 UTF-8 无 BOM，中文被按 GBK 解码，引号配对错位）；`install.bat` 的中文注释在 `chcp 65001` 下会被 cmd 截断成命令，已全部换成英文；pip 安装加「默认源 → 清华镜像 → 阿里云镜像」三级回退并放宽重试。
-- **1.3**（2026-12-08）：发布整理 —— 补齐 LICENSE、README 权属声明与全部源码版权头，打发布 tag 并做带时间戳的基线归档。
-- **1.2**（2026-12-08）：时间列精确到秒；附件按「芯片 + 烧录文件 + 时间」改名存盘，改芯片或固件文件名后附件自动跟着改名；海思注入按芯片表选准芯片（`w63`→`WS63` 这种少打字母也能认），STM32 注入把文件路径填进 CubeProgrammer 并自动切到「擦除和编程」页；许可收紧为专有许可、各文件补版权头，加构建指纹 / 审计哈希链 / xlsx 作者属性三处来源标记。
-- **1.1**（2026-12-08）：附件改存 `data\firmware`；STM32 不再选芯片，注入时只填文件路径；海思 / STM32 补回芯片下拉；界面可中英切换。
-- **1.0**：单机版首发 —— 表格在线编辑、一键注入、串口工具。
+- **1.3.6** (2026-12-08): README and LICENSE are English-only now — the Chinese copy and the
+  "Chinese text prevails" summary are gone.
+- **1.3.5** (2026-12-08): dropped the legacy `.env` prefix compatibility layer — configuration
+  recognises `ZMLM88_` only, and no second prefix is kept in the code.
+- **1.3.4** (2026-12-08): job messages no longer mix Chinese into the English UI —
+  "Opening the programmer tool…" and the job status text follow the interface language.
+- **1.3.3** (2026-12-08): remote content is now fetched once when the service starts —
+  synchronously, so the first paint already has it; no longer re-fetched every 3 minutes by
+  default (set an interval in `.env` to restore polling). The startup banner reports the fetch
+  status without printing the source URL.
+- **1.3.2** (2026-12-08): `sdk-all.zip` now ships a ready-to-unpack portable `python313\`, so
+  first-time installs no longer depend on the Python installer running silently (on some machines
+  `/quiet` fails and the run stops at `[1]`); the silent install is kept as a fallback, with
+  installer exit codes, `logs\python-install.log` and an automatic GUI-installer fallback. pip
+  installs now prefer a China mirror (Tsinghua → Aliyun → official), since direct PyPI
+  connections often drop mid-download.
+- **1.3.1** (2026-12-08): all installer and self-check output is now English; fixed the STM32
+  silent-install script failing to parse under Windows PowerShell 5.1 (it was UTF-8 without BOM,
+  so its Chinese text was decoded as GBK and quotes paired up wrong); Chinese comments in
+  `install.bat` were being cut into commands under `chcp 65001` and are all English now; pip
+  installs fall back "default index → Tsinghua mirror → Aliyun mirror" with more retries.
+- **1.3** (2026-12-08): release tidy-up — added LICENSE, ownership statements in the README and
+  copyright headers in every source file, tagged the release and made a timestamped baseline
+  archive.
+- **1.2** (2026-12-08): time column down to seconds; attachments are stored as "chip + firmware
+  file + time" and renamed automatically when the chip or firmware file name changes; HiSilicon
+  injection picks the exact chip from the chip table (`w63` → `WS63`, so a short name still
+  matches) and STM32 injection fills the path into CubeProgrammer and switches to the "erase and
+  program" page; licence tightened to proprietary, copyright headers everywhere, and three
+  provenance marks added (build fingerprint / audit hash chain / xlsx author property).
+- **1.1** (2026-12-08): attachments moved to `data\firmware`; STM32 no longer asks for a chip,
+  injection only fills the file path; chip dropdowns restored for HiSilicon / STM32; UI
+  switchable between Chinese and English.
+- **1.0**: first single-PC release — online table editing, one-click injection, serial tool.
 
-## 权属与许可
+## Ownership and licence
 
-本作品（`ModuleChipFirmwareVersionFlashingAssistant` 的全部源码、脚本、文档与界面）著作权归
-**zmlm88** 所有，联系方式 **zmlm88@126.com**。Copyright (c) 2026 zmlm88. All rights reserved.
+This work (all source code, scripts, documentation and UI of
+`ModuleChipFirmwareVersionFlashingAssistant`) is copyright **zmlm88**, contact
+**zmlm88@126.com**. Copyright (c) 2026 zmlm88. All rights reserved.
 
-- 个人学习、研究、自用和非商业内部评估可以自由安装、运行、修改；修改后继续使用或非商业分享，须保留版权声明与 [`LICENSE`](LICENSE) 全文，并注明「基于 zmlm88 的 ModuleChipFirmwareVersionFlashingAssistant 修改」。
-- **商业使用、再分发（镜像 / fork 公开 / 二次打包）、对外提供同等功能的服务，需事先取得书面授权**（zmlm88@126.com）。
-- 不得删除、隐藏或篡改任何版权声明、作者署名、构建指纹、审计链与表格文件里的作者属性，也不得移除指纹后继续分发。
-- 第三方烧录工具（STM32CubeProgrammer / 乐鑫 Flash Download Tool / 海思 BurnTool / hterm 等）版权归各厂商，本仓库不重新分发，各自适用其许可。
+- Personal study, research, self-use and non-commercial internal evaluation: install, run and
+  modify freely. Continued use or non-commercial sharing of a modified version requires keeping
+  the copyright notice and the full [`LICENSE`](LICENSE), and stating that it is "based on
+  zmlm88's ModuleChipFirmwareVersionFlashingAssistant".
+- **Commercial use, redistribution (mirroring / public forks / repackaging) and offering an
+  equivalent service require prior written permission** (zmlm88@126.com).
+- Do not remove, hide or alter any copyright notice, authorship mark, build fingerprint, audit
+  chain or the author property written into the spreadsheet, and do not strip the fingerprints
+  and keep distributing.
+- Third-party flashing tools (STM32CubeProgrammer / Espressif Flash Download Tool / HiSilicon
+  BurnTool / hterm and others) are copyright their respective vendors; this repository does not
+  redistribute them and their own licences apply.
 
-为便于鉴别来源，本作品内置了几处作者标记（不依赖界面、不影响功能）：源码各文件的版权头、启动时写入日志的构建指纹 `zmlm88:<build-id>`、审计流水里逐行串接的哈希链，以及每次保存 xlsx 时写进文件属性的作者与构建信息。完整条款见 [`LICENSE`](LICENSE)。
+For provenance, the work carries a few author marks that are independent of the UI and do not
+affect function: the copyright header in every source file, a build fingerprint
+`zmlm88:<build-id>` written to the log at startup, the per-line hash chain in the audit trail,
+and the author and build information written into the xlsx properties on every save. Full terms
+in [`LICENSE`](LICENSE).
