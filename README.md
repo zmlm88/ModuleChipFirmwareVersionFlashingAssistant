@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-芯片固件版本记录表 + 一键把某一行填进本机厂商烧录工具。**全部跑在一台 Windows 上**：一个 FastAPI 进程同时提供网页、原地读写 xlsx、驱动各厂商烧录工具，不需要 nginx、不需要烧录 Agent、不用连服务器。端口 **9494**，界面默认英文、可切中文。版本 **v1.3**。
+芯片固件版本记录表 + 一键把某一行填进本机厂商烧录工具。**全部跑在一台 Windows 上**：一个 FastAPI 进程同时提供网页、原地读写 xlsx、驱动各厂商烧录工具，不需要 nginx、不需要烧录 Agent、不用连服务器。端口 **9494**，界面默认英文、可切中文。版本 **v1.3.1**。
 
 > **English**: a single-PC tool that serves an Excel-style firmware record table over HTTP and drives the
 > vendor flashers (Espressif / HiSilicon / STM32CubeProgrammer) with the row you picked.
@@ -80,8 +80,9 @@ ST 装不上就单独跑 `tools\install-stm32.ps1`（日志在 `sdk\.stwork\inst
 
 ## 版本
 
-当前 **v1.3**。页脚显示版本号；远端广告 txt 里写一行 `version = 1.4`，页脚就会变成「v1.3 → v1.4」的可点提示，指向那条广告的 url（一般放 Release 页）。
+当前 **v1.3.1**。页脚显示版本号；远端广告 txt 里写一行 `version = 1.4`，页脚就会变成「v1.3.1 → v1.4」的可点提示，指向那条广告的 url（一般放 Release 页）。
 
+- **1.3.1**（2026-12-08）：安装与自检输出全部改成英文，自检里不再打印广告位那一行；修复 STM32 静默安装脚本在 Windows PowerShell 5.1 下解析失败（脚本原为 UTF-8 无 BOM，中文被按 GBK 解码，引号配对错位）；`install.bat` 的中文注释在 `chcp 65001` 下会被 cmd 截断成命令，已全部换成英文；pip 安装加「默认源 → 清华镜像 → 阿里云镜像」三级回退并放宽重试。
 - **1.3**（2026-12-08）：英文界面（国外）的表格下方通栏可以交给 Google AdSense —— 远端 txt 里写 `provider = adsense` + `client` + `unit` + `lang = en` 即可，`txt` 优先、`.env` 兜底；Google 没填充（没过审 / 域名没加 / 被拦 / 断网）会**自动退回自家广告**，不会留白；中英文界面各配一套文案，英文界面不再出现中文广告；发布整理：补齐 LICENSE、README 权属声明与全部源码版权头，打发布 tag 并做带时间戳的基线归档。
 - **1.2**（2026-12-08）：时间列精确到秒；附件按「芯片 + 烧录文件 + 时间」改名存盘，改芯片或固件文件名后附件自动跟着改名；海思注入按芯片表选准芯片（`w63`→`WS63` 这种少打字母也能认），STM32 注入把文件路径填进 CubeProgrammer 并自动切到「擦除和编程」页；广告位从一个顶栏小条扩成三个位置，支持 `slot` 分位置、`lang` 分语言投放，可选把通栏交给 Google AdSense；许可收紧为专有许可、各文件补版权头，加构建指纹 / 审计哈希链 / xlsx 作者属性三处来源标记。
 - **1.1**（2026-12-08）：附件改存 `data\firmware`；STM32 不再选芯片，注入时只填文件路径；海思 / STM32 补回芯片下拉；界面可中英切换；广告位支持长文本走马灯与版本提示。

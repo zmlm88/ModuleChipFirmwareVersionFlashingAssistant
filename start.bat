@@ -1,9 +1,10 @@
 @echo off
 rem ---------------------------------------------------------------------------
-rem ModuleChipFirmwareVersionFlashingAssistant · start.bat
+rem ModuleChipFirmwareVersionFlashingAssistant - start.bat
 rem Copyright (c) 2026 zmlm88 <zmlm88@126.com>   All rights reserved.
 rem Licensed under the ZMLM88 Software License (see LICENSE):
-rem   非商业自用可自由修改；商用、再分发需书面授权；不得移除版权声明与构建指纹。
+rem   Free for personal and non-commercial use. Commercial use or redistribution
+rem   requires written permission. Do not remove the copyright notice or build fingerprint.
 rem ---------------------------------------------------------------------------
 chcp 65001 >nul
 setlocal

@@ -1,9 +1,10 @@
 @echo off
 rem ---------------------------------------------------------------------------
-rem ModuleChipFirmwareVersionFlashingAssistant · install.bat
+rem ModuleChipFirmwareVersionFlashingAssistant - install.bat
 rem Copyright (c) 2026 zmlm88 <zmlm88@126.com>   All rights reserved.
 rem Licensed under the ZMLM88 Software License (see LICENSE):
-rem   非商业自用可自由修改；商用、再分发需书面授权；不得移除版权声明与构建指纹。
+rem   Free for personal and non-commercial use. Commercial use or redistribution
+rem   requires written permission. Do not remove the copyright notice or build fingerprint.
 rem ---------------------------------------------------------------------------
 chcp 65001 >nul
 setlocal
@@ -202,7 +203,7 @@ echo            .env ZMLM88_STM32_CLI to an existing bin\STM32_Programmer_CLI.ex
 echo            Target folder: %ROOT%\sdk\stm32cubeprog
 echo            ^(it needs administrator rights, UAC will ask^)
 start "" "%ST_SETUP%" -DUSER_INSTALL_DIR="%ROOT%\sdk\stm32cubeprog"
-echo            STM32 只烧 STM32 才要；其余厂商不受影响，装完可重跑 install.bat 校验。
+echo            STM32 is optional (ST chips only). Espressif / HiSilicon are unaffected.
 goto :stm_done
 
 :sdk_has_tool
@@ -323,7 +324,10 @@ echo [2/4] installing fastapi / uvicorn / openpyxl / pywinauto ...
 "%PY%" -m pip install --disable-pip-version-check -q -r "%ROOT%\requirements.txt"
 if not errorlevel 1 goto :pip_ok
 echo     default index failed, retry with mirror %MIRROR% ...
-"%PY%" -m pip install --disable-pip-version-check -q -i "%MIRROR%" -r "%ROOT%\requirements.txt"
+"%PY%" -m pip install --disable-pip-version-check -q --retries 5 --timeout 60 -i "%MIRROR%" -r "%ROOT%\requirements.txt"
+if not errorlevel 1 goto :pip_ok
+echo     mirror failed, retry with https://mirrors.aliyun.com/pypi/simple ...
+"%PY%" -m pip install --disable-pip-version-check -q --retries 5 --timeout 60 -i "https://mirrors.aliyun.com/pypi/simple" -r "%ROOT%\requirements.txt"
 if not errorlevel 1 goto :pip_ok
 echo [ERROR] pip install failed. Check network / proxy, then run this script again.
 echo         Other index: set ZMLM88_PIP_INDEX=https://pypi.org/simple
@@ -348,9 +352,10 @@ echo [4/4] creating data / logs ...
 if not exist "%ROOT%\data" mkdir "%ROOT%\data"
 if not exist "%ROOT%\logs" mkdir "%ROOT%\logs"
 if not exist "%ROOT%\data\firmware" mkdir "%ROOT%\data\firmware"
-rem  首次安装：data 里还没有表格就放一份初始表（templates\zmlm88-software-records.xlsx，含 3 条示例记录），
-rem  放成代码默认的表名 zmlm88-software-records.xlsx，免得第一次打开网页就看到「数据文件不存在」。
-rem  已有 .xlsx 的话一格都不动。
+rem  First run: if data\ holds no workbook yet, copy the starter sheet
+rem  templates\zmlm88-software-records.xlsx (3 sample rows) to the default name,
+rem  so the web UI never opens on "data file not found".
+rem  If data\ already holds an .xlsx, nothing is touched.
 if not exist "%ROOT%\data\*.xlsx" if exist "%ROOT%\templates\zmlm88-software-records.xlsx" copy /y "%ROOT%\templates\zmlm88-software-records.xlsx" "%ROOT%\data\zmlm88-software-records.xlsx" >nul
 
 echo.

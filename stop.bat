@@ -1,9 +1,10 @@
 @echo off
 rem ---------------------------------------------------------------------------
-rem ModuleChipFirmwareVersionFlashingAssistant · stop.bat
+rem ModuleChipFirmwareVersionFlashingAssistant - stop.bat
 rem Copyright (c) 2026 zmlm88 <zmlm88@126.com>   All rights reserved.
 rem Licensed under the ZMLM88 Software License (see LICENSE):
-rem   非商业自用可自由修改；商用、再分发需书面授权；不得移除版权声明与构建指纹。
+rem   Free for personal and non-commercial use. Commercial use or redistribution
+rem   requires written permission. Do not remove the copyright notice or build fingerprint.
 rem ---------------------------------------------------------------------------
 chcp 65001 >nul
 setlocal enabledelayedexpansion
@@ -13,7 +14,7 @@ rem ============================================================
 rem  Stop the local web service (kills the PID listening on the port)
 rem    stop.bat            port from .env (ZMLM88_PUBLIC_PORT), default 9494
 rem    stop.bat 8088       explicit port
-rem  注：只结束本机 web 服务进程，不动厂商烧录工具（请自己关）
+rem  Note: only the local web service is stopped; vendor flashers are left alone (close them yourself).
 rem ============================================================
 
 set "PORT=%~1"
