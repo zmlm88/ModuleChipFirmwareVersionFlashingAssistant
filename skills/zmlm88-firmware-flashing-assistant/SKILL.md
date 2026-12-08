@@ -1,75 +1,101 @@
 ---
 name: zmlm88-firmware-flashing-assistant
-description: 维护「芯片固件版本记录表」并把某一行固件一键注入本机编程器/厂商烧录工具的 Windows 单机工具（FastAPI + WebUI，默认端口 9494）。当用户要新增/修改/删除固件记录（品类段、芯片、烧录文件、镜像号、时间）、上传或下载固件、点「注入到编程器」打开华为海思 BurnTool / 乐鑫 Flash Download Tool / ST 官方 STM32CubeProgrammer 并把文件填进去、排查注入失败（任务状态与日志尾部）、或部署迁移自检这套单机服务时使用。
+description: Windows single-PC tool (FastAPI + WebUI, default port 9494) that maintains a chip firmware version record table and injects one row into the local programmer / vendor flashing tool with a single click. Use it when the user wants to add, edit or delete firmware records (category sections, chip, firmware file, image number, time), upload or download firmware, click 'Inject to programmer' to open Huawei HiSilicon BurnTool / Espressif Flash Download Tool / ST's STM32CubeProgrammer with the file already filled in, diagnose a failed injection (job status and log tail), or deploy, migrate and self-check this single-PC service.
 ---
 
-# ZMLM88 固件版本记录 + 注入（单机版）
+# ZMLM88 firmware records + injection (single-PC)
 
-一个 Python 进程同时提供网页、读写 xlsx、操作本机烧录软件。没有服务器、没有 nginx、没有远程 Agent。
+One Python process serves the web UI, reads and writes the xlsx, and drives the vendor flashing
+tools on this machine. No server, no nginx, no remote agent.
 
-> **路径约定**：下文所有命令与路径都相对**项目根**（`git clone` 下来的仓库目录，也就是放 `install.bat` 的那一层）。
-> 这份 `SKILL.md` 位于 `skills\zmlm88-firmware-flashing-assistant\`，装成 skill 后只带走它一个文件；
-> 业务代码仍在仓库里，先 `install.bat` 再按本文操作。
+> **Path convention**: every command and path below is relative to the **project root** (the
+> cloned repository, the folder that holds `install.bat`). This `SKILL.md` lives in
+> `skills\zmlm88-firmware-flashing-assistant\` and is the only file carried along when it is
+> installed as a skill; the code stays in the repository, so run `install.bat` first and then
+> follow this document.
 
-## 前置条件
+## Prerequisites
 
-- Windows 10/11（服务与所有烧录软件都必须在这台机器上）；Python 3.11+ 先用系统里的，没有就用 `sdk\sdk-all.zip` 里的便携 `python313\`
-- 厂商工具放项目根的 `sdk\`，代码只按相对路径找；`install.bat` 会自动解 `sdk\sdk-all.zip` 并静默装 STM32CubeProgrammer 到 `sdk\stm32cubeprog`（只烧乐鑫/海思就 `install.bat --skip-st`）
-- 顶栏「串口工具 / Serial tool」按钮直接起 `sdk\hterm088-windows\hterm.exe`，不用额外配置
-- 数据表在 `data\*.xlsx`（多份时必须在 `.env` 写 `ZMLM88_XLSX`）；首次安装由 `templates\zmlm88-software-records.xlsx` 带出 3 条示例记录（ESP32 / STM32F030C8T6 / w63），是示例不是真数据，可删
+- Windows 10/11 — the service and all flashing tools must live on the same machine. Python 3.11+
+  is taken from the system first; if absent, the portable `python313\` inside `sdk\sdk-all.zip`
+  is used.
+- Vendor tools go in `sdk\` under the project root; the code only resolves relative paths.
+  `install.bat` unpacks `sdk\sdk-all.zip` and silently installs STM32CubeProgrammer into
+  `sdk\stm32cubeprog` (use `install.bat --skip-st` if you only flash Espressif / HiSilicon).
+- The top-bar "Serial tool" button launches `sdk\hterm088-windows\hterm.exe` directly; no extra
+  configuration needed.
+- The spreadsheet is `data\*.xlsx` (with more than one present, `ZMLM88_XLSX` in `.env` is
+  required). On first install `templates\zmlm88-software-records.xlsx` brings three sample rows
+  (ESP32 / STM32F030C8T6 / w63) — samples, not real data; delete them freely.
 
-## 启动 / 自检 / 停止
+## Start / self-check / stop
 
 ```cmd
-install.bat                          :: 建 .venv、装依赖、解压 sdk、生成 .env、自检
-start.bat                            :: 起服务并开浏览器（默认 http://127.0.0.1:9494/）
-stop.bat                             :: 停服务（按端口杀进程）
-.venv\Scripts\python.exe -m app.check :: 随时自检：依赖、目录、表格、各工具路径、端口
+install.bat                            :: create .venv, install deps, unpack sdk, generate .env, self-check
+start.bat                              :: start the service and open the browser (default http://127.0.0.1:9494/)
+stop.bat                               :: stop the service (kills by port)
+.venv\Scripts\python.exe -m app.check  :: self-check any time: deps, folders, spreadsheet, tool paths, port
 ```
 
-改完 Python 代码必须重启服务（`stop.bat` → `start.bat`），否则跑的还是旧逻辑。
+After changing Python code you must restart the service (`stop.bat` → `start.bat`), otherwise the
+old logic keeps running.
 
-## 注入分派（`app\flasher.py::run`）
+## Injection routing (`app\flasher.py::run`)
 
-| 判据 | 后端 | 行为 |
+| Test | Backend | Behaviour |
 |---|---|---|
-| 芯片以 `ESP` 开头，或品类名含「乐鑫」 | `app\espflash.py` | 开 Flash Download Tool，按芯片选 ChipType，把文件填进第一个下载行并勾上，**不点 START** |
-| 芯片是 `WS53/WS63/Sparta/TG0/TG1/TG2/XILING…`，或品类名含「海思」 | `app\hisilicon.py` | 开 BurnTool，先写 `configure\config_chip_type.ini` 再走 Option→Change chip，把文件加进文件列表，**不点 Start burn** |
-| 芯片以 `STM32` 开头，或品类名含 `STM32` | `app\stcubeprog.py` | 开 STM32CubeProgrammer（`sdk\stm32cubeprog\bin\`），把文件填进「擦除和编程」页的文件路径，**不选芯片、不点开始烧录** |
-| 其余（不在上面三类里） | `app\flasher.py`（兜底） | 没有可用烧录通道，直接返回「这颗芯片没有对应的烧录通道 / 请联系作者」，不启动任何软件 |
+| Chip starts with `ESP`, or the category name contains `乐鑫` (Espressif) | `app\espflash.py` | Opens Flash Download Tool, picks the ChipType, fills the file into the first download row and ticks it, **never clicks START** |
+| Chip is `WS53/WS63/Sparta/TG0/TG1/TG2/XILING…`, or the category name contains `海思` (HiSilicon) | `app\hisilicon.py` | Opens BurnTool, writes `configure\config_chip_type.ini` first, then goes Option→Change chip, adds the file to the file list, **never clicks Start burn** |
+| Chip starts with `STM32`, or the category name contains `STM32` | `app\stcubeprog.py` | Opens STM32CubeProgrammer (`sdk\stm32cubeprog\bin\`), fills the file path on the "erasing and programming" page, **selects no chip and starts no burn** |
+| Anything else | `app\flasher.py` (fallback) | No flashing channel available: returns the "this chip has no matching flashing channel / contact the author" message and launches nothing |
 
-`mode=prepare` 只准备不写（STM32 例外：只开界面、不填文件），`mode=inject` 才把文件填进去。前端点「注入到编程器」提交的是 `inject`。
+`mode=prepare` only prepares, without writing (STM32 is the exception: it opens the UI without
+filling the file); `mode=inject` actually fills the file in. The "Inject to programmer" button
+submits `inject`.
 
-## 一次注入的标准动作
+## A normal injection, step by step
 
-1. 上传固件：点该行「＋」→ 落到 `data\firmware\`，存盘名改成「芯片_烧录文件_YYYYMMDD-HHMMSS」+ 原后缀（如 `MCU_ws53_liteos_app_all_in_one_20261207-225500.fwpkg`），表里那格仍写原始文件名；同名旧文件备份成 `*.bak`
-2. 选行：点「注入」列的圆点（或最左行号），整行变选中
-3. 点「注入到编程器」→ 先按 `芯片_文件_` 前缀在 `data\firmware\` 里找最新那份（找不到再按老式纯文件名匹配），然后生成任务 `J<日期>-<时间>-<hex>`，同一时间只允许一条
-4. 查结果：`GET /api/flash/jobs?limit=1`，看 `status` / `message` / `log_tail`
-5. 失败先读 `log_tail`：里面有「出错位置：xxx.py:NN 函数()」就直接去那一行；`log_tail` 为空而 `message` 只有一句异常，说明在建任务线程很早期就崩了，看 `app\main.py::_run_job` 的兜底
+1. Upload the firmware: click "＋" on the row → the file lands in `data\firmware\`, renamed on
+   disk to `chip_file_YYYYMMDD-HHMMSS` plus the original extension (for example
+   `MCU_ws53_liteos_app_all_in_one_20261207-225500.fwpkg`), while the cell keeps the original
+   file name. An older file with the same name is backed up as `*.bak`.
+2. Select the row: click the dot in the "Inject" column (or the row number at the far left); the
+   whole row highlights.
+3. Click "Inject to programmer" → it first looks for the newest file in `data\firmware\` matching
+   the `chip_file_` prefix (falling back to a plain file-name match), then creates a job
+   `J<date>-<time>-<hex>`. Only one job may run at a time.
+4. Read the result: `GET /api/flash/jobs?limit=1` and inspect `status` / `message` / `log_tail`.
+5. On failure read `log_tail` first: when it names the exact file and line (`file.py:NN` inside a
+   function), go straight to that line. If `log_tail` is empty and `message` holds a single
+   exception, the job thread died very early — check the fallback in `app\main.py::_run_job`.
 
-## 数据表规则（改表逻辑前必看）
+## Spreadsheet rules (read before touching table logic)
 
-- 一张表按「品类段」排：表头行（芯片 / 烧录文件 / 镜像的注释 / 时间…）+ 若干数据行，段与段之间固定 **3 行空行**（`SPACER_ROWS=3`），空行在 B:F 合并
-- 品类块是**动态识别**的：不要写死品类名、行号、芯片表；新增品类 = 照最后一段的样式追加
-- 保存前自动备份到 `data\backups\`（`ZMLM88_BACKUP_KEEP` 控制保留份数），「历史备份」（顶栏「更多」菜单里）可回滚
-- 单元格写空值时别用 `ws.cell()` 造空 Cell，会把 `min_column` 带偏（已有 `_purge_empty_cells` 兜着）
+- One sheet is laid out in "category sections": a header row (chip / firmware file / image
+  remarks / time …) plus data rows, with exactly **3 blank rows** between sections
+  (`SPACER_ROWS=3`), merged across B:F.
+- Category blocks are **detected dynamically**: never hard-code category names, row numbers or
+  chip tables. Adding a category means appending a block styled like the last one.
+- Every save backs up to `data\backups\` first (`ZMLM88_BACKUP_KEEP` sets how many are kept);
+  "backup history" (under the "More" menu) rolls back.
+- Do not create blank cells with `ws.cell()` when writing an empty value — it drags
+  `min_column` off target (`_purge_empty_cells` already guards against this).
 
-## 常见故障
+## Common problems
 
-| 现象 | 原因 | 处置 |
+| Symptom | Cause | Fix |
 |---|---|---|
-| `没找到 …exe` / 一注入就失败 | `sdk\` 里的工具被删或没解压 | 跑 `install.bat`（会自动解 `sdk\sdk-all.zip`），或看 `.env` 里的 `ZMLM88_HS_TOOL_EXE` / `ZMLM88_ESP_TOOL_EXE` |
-| `这颗芯片没有对应的烧录通道` | 芯片既不以 `ESP` 开头，也不在海思/STM32 名单里 | 页面上按提示联系作者获取更多支持（zmlm88@126.com）；有新的芯片线要接，需要作者补一条分支 |
-| 海思芯片没切过去 | Option 菜单被挡 / ini 写失败 | 任务日志会写「用 Option 换芯片没成(…)」，此时按启动时写入的芯片继续；确认 `configure\config_chip_type.ini` 可写 |
-| 乐鑫主界面不出来、日志有 `UnicodeDecodeError` | 工具按 GBK 写了上次的中文路径 | 已自愈（把非 UTF-8 的 `*download.conf` 改名 `.bad-*`）；仍反复就看 `%TEMP%\zmlm88_esp_flash_tool.log` |
-| STM32 报「没找到 …STM32CubeProgrammer.exe」 | 没装 ST 官方工具，或没装在 `sdk\stm32cubeprog` | 跑 `install.bat`，或在 `.env` 写 `ZMLM88_STM32_GUI` |
-| STM32 报「自带 JRE 不全」 | `bin\jre\bin\glass.dll` 那 60 个本地库缺 | 跑 `tools\fix-st-jre.ps1`，再点一次注入 |
-| STM32 界面停在「内存和文件编辑」页、看不到路径 | 点击没生效（窗口没被提到最前） | 点左栏第二个图标，路径已经填好了，直接点「开始烧录」 |
-| `STM32CubeProgrammer.exe` 一闪就退、CLI 却正常 | 内嵌 JRE 没拷全：`bin\jre\bin` 少 60 个本地库（`glass.dll`、`awt.dll`、`api-ms-win-*.dll`），JavaFX 起不来 | 跑 `tools\fix-st-jre.ps1`（`install.bat` 已自检自动补）；补丁 `sdk\stm32cubeprog-jre-2.24.0.zip`，没有就用原安装包现场解 |
-| 端口 9494 被占 | 旧进程没退 | `stop.bat`，或 `start.bat --port 8088` |
-| 页面看着是旧版 | 前端缓存 | 版本号在 `app\static\index.html`（`?v=` 四处 + 右下角 `.ver` 要一起改） |
+| `no …exe found` / injection fails immediately | The tool in `sdk\` was deleted or never unpacked | Run `install.bat` (unpacks `sdk\sdk-all.zip`), or check `ZMLM88_HS_TOOL_EXE` / `ZMLM88_ESP_TOOL_EXE` in `.env` |
+| `this chip has no matching flashing channel` | The chip neither starts with `ESP` nor appears in the HiSilicon / STM32 lists | Follow the on-page hint and contact the author for more support (zmlm88@126.com); a new chip family needs a new branch from the author |
+| The HiSilicon chip was not switched | The Option menu was blocked / the ini write failed | The job log reports that the chip switch through the Option menu failed, and continues with the chip written at startup; make sure `configure\config_chip_type.ini` is writable |
+| The Espressif main window never appears and the log has a `UnicodeDecodeError` | The tool wrote its last Chinese path as GBK | Self-healed already (a non-UTF-8 `*download.conf` is renamed to `.bad-*`); if it keeps happening, check `%TEMP%\zmlm88_esp_flash_tool.log` |
+| STM32 reports `…STM32CubeProgrammer.exe not found` | The ST tool is not installed, or not under `sdk\stm32cubeprog` | Run `install.bat`, or set `ZMLM88_STM32_GUI` in `.env` |
+| STM32 reports the bundled JRE is incomplete | About 60 native libraries such as `bin\jre\bin\glass.dll` are missing | Run `tools\fix-st-jre.ps1`, then inject again |
+| The STM32 window sits on the "memory and file editing" page with no visible path | The click did not take effect (window was not raised) | Click the second icon in the left column — the path is already filled in, just hit "Start programming" |
+| `STM32CubeProgrammer.exe` flashes and quits while the CLI works | The embedded JRE was copied incompletely: `bin\jre\bin` misses 60 native libraries (`glass.dll`, `awt.dll`, `api-ms-win-*.dll`) and JavaFX cannot start | Run `tools\fix-st-jre.ps1` (`install.bat` already self-checks and repairs); the patch is `sdk\stm32cubeprog-jre-2.24.0.zip`, otherwise unpack the original installer on the spot |
+| Port 9494 is taken | An old process never exited | `stop.bat`, or `start.bat --port 8088` |
+| The page still looks like the old build | Front-end cache | The version lives in `app\static\index.html` (four `?v=` spots plus the `.ver` label at the bottom right must all change together) |
 
 ---
 
-© 2026 zmlm88 <zmlm88@126.com> · 许可见仓库根目录 [`LICENSE`](../../../LICENSE)（非商业自用可自由修改；商用、再分发需书面授权）
+© 2026 zmlm88 <zmlm88@126.com> · Licenced under the [`LICENSE`](../../../LICENSE) at the repository root (non-commercial self-use may be modified freely; commercial use and redistribution require written permission)
