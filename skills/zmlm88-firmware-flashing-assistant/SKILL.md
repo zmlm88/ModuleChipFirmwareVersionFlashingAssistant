@@ -1,6 +1,6 @@
 ---
 name: zmlm88-firmware-flashing-assistant
-description: Windows single-PC tool (FastAPI + WebUI, port 9494) that keeps a chip firmware version record table in xlsx and pushes one selected row into the local vendor flasher with a single click. Covers Espressif ESP32 and ESP8266 through Flash Download Tool, HiSilicon WS53 and WS63 through BurnTool, and STM32 through STM32CubeProgrammer; other families such as Bouffalo and LCM32 can still be recorded in the same table but have no flashing channel yet. Use it when the user wants to add, edit or delete firmware records (category sections, chip, firmware file, image number, time), upload or download a firmware file, click 'Inject to programmer' to open the matching tool with the file path and flash offset already filled in, diagnose a failed injection (job status, log tail), or install, migrate, self-check and auto-start this single-PC service at sign-in.
+description: Windows single-PC tool (FastAPI + WebUI, port 9494) that keeps a chip firmware version record table in xlsx and pushes one selected row into the local vendor flasher with a single click. Covers Espressif ESP32 and ESP8266 through Flash Download Tool, HiSilicon WS53 and WS63 through BurnTool, and STM32 through STM32CubeProgrammer; other families such as Bouffalo and LCM32 can still be recorded in the same table but have no flashing channel yet. Use it when the user wants to add, edit or delete firmware records (category sections, chip, firmware file, image number, time), upload or download a firmware file, click 'Inject to programmer' to open the matching tool with the file path and flash offset already filled in, diagnose a failed injection (job status, log tail), or install, migrate, self-check, auto-start this single-PC service at sign-in, and hand the user a clickable local address once it is up.
 ---
 
 # ZMLM88 firmware records + injection (single-PC)
@@ -40,6 +40,29 @@ stop.bat                               :: stop the service (kills by port)
 
 After changing Python code you must restart the service (`stop.bat` → `start.bat`), otherwise the
 old logic keeps running.
+
+## Hand the address to the user
+
+The service is useless until the user can click into it. The moment the port answers, put the
+address in front of them as a **clickable link labelled with the project name**, alone on its own
+line, so the client renders it as a card:
+
+[ModuleChipFirmwareVersionFlashingAssistant](http://127.0.0.1:9494/)
+
+Rules for the agent:
+
+- **Prove it is up first.** `Invoke-RestMethod http://127.0.0.1:9494/api/version` must come back
+  with `revision`, `version`, `build`, `sig` and `author`. No answer means the service is not
+  running — say what failed and point at the log instead of handing over a dead link.
+- **Use the real port.** `--port` on the command line wins, then `ZMLM88_PUBLIC_PORT` in `.env`,
+  then the 9494 default. Do not print 9494 when the user started it with `start.bat --port 8088`.
+- **Keep it clickable.** A plain Markdown link on its own line — never inside a code block or
+  backticks, and never the bare URL without the label. The label is what the user sees and clicks.
+- **It is a local address.** `127.0.0.1` only works on this PC. From a phone or another machine
+  the user needs `--host 0.0.0.0` plus an inbound firewall rule; that is a separate decision, so
+  ask before exposing the port to the network.
+- **Hand it over once per session**, right after the service came up, not as a banner on every
+  reply. When it is already running and the user asks again, repeat it without restarting anything.
 
 ## Start automatically at sign-in (ask the user first)
 
