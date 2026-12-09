@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.4.1**.
+Version **v1.4.2**.
 
 > **Also installable as an Agent Skill**: `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
 > The skill carries the workflow only, not the tool itself. Install the tool first (Quick start below); the skill tells an agent how to drive it.
@@ -91,7 +91,7 @@ Local only: `start.bat --host 127.0.0.1`. Sharing on the LAN: allow inbound 9494
 
 ```
 app/         FastAPI backend (main / flasher / espflash / hisilicon / stcubeprog / stm32prog / serve / check / env) + static frontend
-skills/      SKILL.md for AI agents
+skills/      SKILL.md + references\ for AI agents
 templates/   starter spreadsheet (zmlm88-software-records.xlsx, 3 sample rows)
 sdk/         vendor tools, resolved by relative path, never committed (supplied by sdk-all.zip)
 tools/       install-stm32.ps1 (ST install fallback), fix-st-jre.ps1 (restore the embedded JRE)
@@ -149,6 +149,10 @@ for indexing after pushing.
 
 Currently **v1.3.9**. The footer shows the version.
 
+- **1.4.2** (2026-12-09): the skill now ships its references — `references/api.md` (every endpoint,
+  request body and the job contract) and `references/vendors.md` (where each vendor tool lives,
+  how it is driven, the traps), both English. SKILL.md gained a Code map and a Further reading
+  section, and the directory tree mentions the folder.
 - **1.4.1** (2026-12-09): fixed a doc/code mismatch — SKILL.md quoted "this chip has no matching
   flashing channel", but `app\flasher.py` actually returns "No flashing channel for this chip";
   the work copy got the same wording, the sample-row note and the binary rules for gif/png.

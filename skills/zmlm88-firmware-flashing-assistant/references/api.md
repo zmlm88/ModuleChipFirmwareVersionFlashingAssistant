@@ -1,0 +1,98 @@
+# HTTP endpoints (single-PC, default `http://127.0.0.1:9494`)
+
+Everything returns JSON, except the page itself and file downloads. The front end is built on
+exactly this set of endpoints — read `app\static\app.js` before changing any of them.
+
+## Page and health
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/` | The table page (`app\static\index.html`) |
+| GET | `/healthz` | Health check |
+| GET | `/api/version` | Data revision number, editor and time, release `version`, build fingerprint `build` (changes whenever the source changes), author signature `sig`, and copyright holder `author` (`zmlm88 <zmlm88@126.com>`) |
+| GET | `/api/state` | Whole-sheet snapshot: rows, merges, styles, category sections, upload folder, chip candidates |
+
+## Table editing
+
+| Method | Path | Body / query |
+|---|---|---|
+| POST | `/api/save` | `{updates:[{ref:"C12",value:"WS63"}], editor}` — batch write; backs up before saving. When "Chip" or "Firmware file" changes, the file already uploaded on that row is renamed to match and comes back as `renamed:[{row,from,to}]` |
+| POST | `/api/insert-row` | `{row}` — insert at that row |
+| POST | `/api/delete-row` | `{row}` — delete a single row |
+| POST | `/api/chip-list` | GET `/api/chip-list?group=` returns the chip candidates for that category (HiSilicon reads BurnTool's ini, Espressif uses a built-in table) |
+| POST | `/api/sheet-lang` | `{lang:"zh"\|"en"}` rewrites the header row and the footer contact line inside the xlsx to that language (the "chip / Chip" row, record data untouched) and returns `{ok,lang,changed}`; the page calls it once per load with the current UI language, and `changed:0` means nothing was written. Returns 423 when Excel holds the file |
+
+## Category sections (detected dynamically, never hard-coded)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/groups` | All current sections (header row, data range, hidden or not) plus `footer` (the footer rows at the bottom) |
+| POST | `/api/groups/add` | Append a category, styled like the last one, including the 3 blank spacer rows |
+| POST | `/api/groups/add-row` | Add one record inside a section |
+| POST | `/api/groups/delete-row` | Delete one record inside a section |
+| POST | `/api/groups/delete` | Delete a whole section |
+| POST | `/api/groups/delete-rows` | Bulk delete (tick several, delete together) |
+| POST | `/api/groups/reorder` | Move a whole section (header + records + spacers travel together) |
+| POST | `/api/groups/fix-spacers` | Repair the spacer between sections back to 3 rows |
+
+## Backups and download
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/backups` | List of historical backups |
+| POST | `/api/restore` | `{name}` — roll back to one backup |
+| GET | `/api/download` | Download the current xlsx |
+
+## Firmware files (`data\firmware\`)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/flash/hex?chip=&note=` | List firmware files; pass `chip`/`note` to get only the ones whose `chip_file_` prefix matches, and the response carries `prefix` so you can verify it |
+| POST | `/api/flash/hex?name=&note=&chip=&time=` | Body is the file bytes. `note` is the "Firmware file" cell, `chip` is "Chip", `time` is "Time"; when given, the file is stored as `chip_file_YYYYMMDD-HHMMSS` plus the original extension (without `chip`/`time` it falls back to storing under `name`). An older file with the same name is kept as `.bak` |
+| GET | `/api/flash/file?path=hex/xxx` | Download one firmware file |
+
+## Injection jobs
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/api/flash/jobs` | Create a job — body below |
+| GET | `/api/flash/jobs?limit=20&job_id=` | Query jobs (`status` / `message` / `log_tail` / `elapsed`) |
+| POST | `/api/flash/jobs/{job_id}/cancel` | Force-stop the job (status becomes `canceled`) |
+
+Request body for creating a job:
+
+```json
+{
+  "mode": "inject",              // inject actually writes / prepare only prepares
+  "editor": "name",
+  "row": 7,                      // Excel row number
+  "mcu": "WS53",
+  "group": "Hisilicon",
+  "note": "",
+  "channel": "A",                // A / B (only the XW16Pro path uses this)
+  "file": "hex/xxx.fwpkg",       // must live under hex\, the hex/ prefix is fixed
+  "image_no": null               // null when the sheet has no such column
+}
+```
+
+- Only one job may be `pending` or `running` at a time; a second one gets 409 (use `cancel` to
+  clear a stuck job).
+- Job records are stored in `data\.flash-jobs.json` and trimmed by `ZMLM88_JOBS_KEEP`.
+- On restart, jobs that never finished are marked `failed` by `_reap_on_boot`, so there is no need
+  to guess a timeout from timestamps.
+
+## Internal contract between the endpoint and the backends
+
+`POST /api/flash/jobs` only validates and stores; the real work happens in a background thread
+calling `flasher.run(job)`:
+
+- `job["file"]` has the shape `hex/<file name>`; `flasher.resolve_hex()` validates it stays inside
+  the folder and returns an absolute path.
+- Backend selection is the routing table in `SKILL.md`; the difference between `prepare` and
+  `inject` lives inside each backend.
+- Every backend must return
+  `{"status": "ok"|"failed", "elapsed": seconds, "message": text, "tail": log tail}`.
+
+---
+
+© 2026 zmlm88 <zmlm88@126.com> · Licensed under the [`LICENSE`](../../../LICENSE) at the repository root (non-commercial self-use may be modified freely; commercial use and redistribution require written permission)

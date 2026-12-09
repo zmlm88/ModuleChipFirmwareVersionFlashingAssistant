@@ -10,16 +10,17 @@ tools on this machine. No server, no nginx, no remote agent.
 
 > **Path convention**: every command and path below is relative to the **project root** (the
 > cloned repository, the folder that holds `install.bat`). This `SKILL.md` lives in
-> `skills\zmlm88-firmware-flashing-assistant\` and is the only file carried along when it is
-> installed as a skill; the code stays in the repository, so run `install.bat` first and then
-> follow this document.
+> `skills\zmlm88-firmware-flashing-assistant\` and the `references\` folder beside it holds the
+> detailed notes; installing it as a skill carries `SKILL.md` + `references\` along. The code
+> stays in the repository, so run `install.bat` first and then follow this document.
 
 ## Prerequisites
 
 - Windows 10/11 — the service and all flashing tools must live on the same machine. Python 3.11+
   is taken from the system first; if absent, the portable `python313\` inside `sdk\sdk-all.zip`
   is used.
-- Vendor tools go in `sdk\` under the project root; the code only resolves relative paths.
+- Vendor tools go in `sdk\` under the project root and the code only resolves relative paths
+  (see `references/vendors.md`).
   `install.bat` unpacks `sdk\sdk-all.zip` and silently installs STM32CubeProgrammer into
   `sdk\stm32cubeprog` (use `install.bat --skip-st` if you only flash Espressif / HiSilicon).
 - The top-bar "Serial tool" button launches `sdk\hterm088-windows\hterm.exe` directly; no extra
@@ -95,6 +96,26 @@ submits `inject`.
 | `STM32CubeProgrammer.exe` flashes and quits while the CLI works | The embedded JRE was copied incompletely: `bin\jre\bin` misses 60 native libraries (`glass.dll`, `awt.dll`, `api-ms-win-*.dll`) and JavaFX cannot start | Run `tools\fix-st-jre.ps1` (`install.bat` already self-checks and repairs); the patch is `sdk\stm32cubeprog-jre-2.24.0.zip`, otherwise unpack the original installer on the spot |
 | Port 9494 is taken | An old process never exited | `stop.bat`, or `start.bat --port 8088` |
 | The page still looks like the old build | Front-end cache | The version lives in `app\static\index.html` (four `?v=` spots plus the `.ver` label at the bottom right must all change together) |
+
+## Code map
+
+- `app\main.py` — every HTTP endpoint, xlsx reading and writing, job scheduling (`_run_job`)
+- `app\flasher.py` — backend dispatch (Espressif / HiSilicon / STM32, everything else rejected);
+  `_abs_path()` is the single entry point for relative-path resolution
+- `app\espflash.py` / `app\hisilicon.py` / `app\stcubeprog.py` — the three vendor backends
+  (`app\stm32prog.py` only locates the ST installation, used by the self-check)
+- `app\serve.py` — launcher (reads .env, starts uvicorn, opens the browser); `app\env.py` — .env parsing
+- `app\static\` — `index.html` / `app.js` / `style.css` / `i18n.js` (the table page, no framework)
+- UI language: English by default, switched through the `#langSel` dropdown in the "More" menu.
+  `i18n.js` walks the DOM after render and translates UI text, while `data-no-i18n` protects the
+  xlsx data. Add words to `DICT`, add sentences carrying numbers or names to `RULES`; switching
+  reloads via `location.reload()`.
+
+## Further reading
+
+- Where each vendor tool lives, its launch arguments and the traps hit along the way:
+  `references/vendors.md`
+- Every HTTP endpoint and request body: `references/api.md`
 
 ---
 
