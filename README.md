@@ -142,6 +142,24 @@ the same Release.
 
 ## As an Agent Skill
 
+The fastest route is to hand the agent one instruction. Paste this into the chat, verbatim:
+
+```text
+Install this Agent Skill and set the tool up for me.
+
+Repository: https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant
+Skill:      skills/zmlm88-firmware-flashing-assistant/   (SKILL.md + references/)
+
+Read that SKILL.md and install the skill so you can use it. Then follow it end to end:
+fetch the SDK with "install.bat --fetch", run install.bat, start the service with start.bat,
+confirm the port answers, give me the local address as a link card (not as inline link text),
+and ask me once whether the service should start automatically at sign-in.
+Nothing is flashed without my confirmation - I pick the row.
+```
+
+If your client has no skill mechanism, the same result comes from pointing the agent at the
+repository and telling it to read `SKILL.md` first, then follow it.
+
 The entry point is
 [`skills/zmlm88-firmware-flashing-assistant/SKILL.md`](skills/zmlm88-firmware-flashing-assistant/SKILL.md).
 Copy that folder into the skill directory your client reads (Claude Code: `~/.claude/skills/`;
@@ -155,8 +173,12 @@ for indexing after pushing.
 
 ## Version
 
-Currently **v1.3.9**. The footer shows the version.
+Currently **v1.5.1**. The footer shows the version.
 
+- **1.5.1** (2026-12-09): README now carries a copy-paste install instruction for the Agent Skill -
+  repository, skill folder, and the order to do things in (`--fetch`, `install.bat`, `start.bat`,
+  prove the port, hand over a link card, ask once about sign-in, never flash without a pick).
+  Also fixed the "Currently v1.3.9" line at the bottom, which had not moved since 1.3.9.
 - **1.5.0** (2026-12-09): `install.bat` now creates `sdk\` even when it downloads nothing. Every
   document says "drop the file into `sdk\`", yet a fresh clone has no such folder and the script
   only made one inside `--fetch`, so the instruction could not be followed without creating the
