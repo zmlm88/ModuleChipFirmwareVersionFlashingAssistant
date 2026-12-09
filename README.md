@@ -4,10 +4,20 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.5.1**.
+Version **v1.5.2**.
 
-> **Also installable as an Agent Skill**: `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
-> The skill carries the workflow only, not the tool itself. Install the tool first (Quick start below); the skill tells an agent how to drive it.
+> **Also installable as an Agent Skill**:
+> `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
+>
+> Run that **from the cloned repository root**. The CLI (`vercel-labs/skills`) installs into
+> `./.agents/skills/` — *relative to the current directory* — and then links that copy into each
+> agent it detects; add `-g` to put it in `~/.agents/skills/` instead, and `-a claude-code` (or
+> another agent) if detection picks the wrong one.
+>
+> It copies the skill folder — `SKILL.md` plus `references/` — and nothing else. `install.bat`,
+> `app\`, `data\` and `sdk\` are **not** part of a skill, so clone the repository and finish Quick
+> start first. Afterwards tell the agent where that clone is: every path in `SKILL.md` is relative
+> to it, and a skill installed from a different directory has no way to guess.
 
 ## Demo
 
@@ -150,10 +160,13 @@ Install this Agent Skill and set the tool up for me.
 Repository: https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant
 Skill:      skills/zmlm88-firmware-flashing-assistant/   (SKILL.md + references/)
 
-Read that SKILL.md and install the skill so you can use it. Then follow it end to end:
-fetch the SDK with "install.bat --fetch", run install.bat, start the service with start.bat,
-confirm the port answers, give me the local address as a link card (not as inline link text),
-and ask me once whether the service should start automatically at sign-in.
+Clone the repository somewhere permanent first - it holds install.bat, app\ and sdk\, none of which
+travel with a skill. Then read skills/zmlm88-firmware-flashing-assistant/SKILL.md and install the
+skill so you can use it. Every path in that document is relative to the clone.
+
+Follow it end to end: fetch the SDK with "install.bat --fetch", run install.bat, start the service
+with start.bat, confirm the port answers, give me the local address as a link card (not as inline
+link text), and ask me once whether the service should start automatically at sign-in.
 Nothing is flashed without my confirmation - I pick the row.
 ```
 
@@ -173,8 +186,15 @@ for indexing after pushing.
 
 ## Version
 
-Currently **v1.5.1**. The footer shows the version.
+Currently **v1.5.2**. The footer shows the version.
 
+- **1.5.2** (2026-12-09): the `npx skills add` line near the top was a bare command with no
+  context. The CLI installs *project-scoped* - relative to wherever you run it - and a skill
+  carries only `SKILL.md` + `references/`, never `install.bat`, `app\` or `sdk\`. Verified the
+  real behaviour instead of guessing: `--list` prints "Found 1 skill" and writes nothing; an install
+  puts the folder at `./.agents/skills/`, symlinks it into the 14 agents it detected, and drops a
+  `skills-lock.json`. README and the paste instruction now say to clone first, run the command from
+  the clone, and tell the agent where that clone is.
 - **1.5.1** (2026-12-09): README now carries a copy-paste install instruction for the Agent Skill -
   repository, skill folder, and the order to do things in (`--fetch`, `install.bat`, `start.bat`,
   prove the port, hand over a link card, ask once about sign-in, never flash without a pick).
