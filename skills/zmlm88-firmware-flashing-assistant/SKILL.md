@@ -29,8 +29,10 @@ tools on this machine. No server, no nginx, no remote agent.
   is used.
 - Vendor tools go in `sdk\` under the project root and the code only resolves relative paths
   (see `references/vendors.md`).
-  `install.bat` unpacks `sdk\sdk-all.zip` and silently installs STM32CubeProgrammer into
-  `sdk\stm32cubeprog` (use `install.bat --skip-st` if you only flash Espressif / HiSilicon).
+  `install.bat` unpacks `sdk\sdk-all.zip` and installs STM32CubeProgrammer into `sdk\stm32cubeprog`.
+  That install asks for elevation - a UAC prompt the user has to accept; if they refuse, only the
+  STM32 route is missing and the self-check says so. Use `install.bat --skip-st` when they only
+  flash Espressif / HiSilicon.
 - **Those files are not in the repository** — they ship as Release assets, so a fresh clone has an
   empty `sdk\` and `install.bat` on its own stops at that step with a warning. Two files matter:
   - `sdk-all.zip` (339 MB) — the vendor toolchains plus portable Python 3.13. Required: without it

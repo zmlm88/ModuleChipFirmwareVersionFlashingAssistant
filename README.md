@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.5.4**.
+Version **v1.5.5**.
 
 > **Also installable as an Agent Skill**:
 > `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
@@ -51,8 +51,11 @@ stop.bat         :: stop the service
    page and verifies each SHA-256 — or download them yourself. The digests must be
    `E15FC6ADC0D19646D443D6322DA6BC00F14A0DAA6EF89A42A87EF6E85A86EC6B` and
    `2D3C6CE8489D6BF160A61292E97A677CBBF795DB59AAD81F6B7BD6DDF691131C`.
-3. Run `install.bat` (unpacks `sdk-all.zip` into `sdk\` and installs STM32CubeProgrammer silently
-   into `sdk\stm32cubeprog`), then run `start.bat`.
+3. Run `install.bat` — it unpacks `sdk-all.zip` into `sdk\`, then installs STM32CubeProgrammer into
+   `sdk\stm32cubeprog`. That installer is the single step that wants administrator rights: Windows
+   puts up a UAC prompt, you click Yes. Decline it and everything except the STM32 route still
+   works — the self-check reports `STM32 tool : [NOT INSTALLED] (optional)`. Flashing only
+   Espressif or HiSilicon hardware? `install.bat --skip-st` skips it entirely. Then run `start.bat`.
 4. Put the spreadsheet in `data\`; by default it reads `data\zmlm88-software-records.xlsx` (when
    `data\` holds exactly one xlsx, that one is used whatever its name). With no xlsx present,
    `install.bat` copies `templates\zmlm88-software-records.xlsx` to that name — three sections
@@ -186,8 +189,17 @@ for indexing after pushing.
 
 ## Version
 
-Currently **v1.5.4**. The footer shows the version.
+Currently **v1.5.5**. The footer shows the version.
 
+- **1.5.5** (2026-12-09): walked Quick start end to end on a fresh clone instead of reading it -
+  clone, drop both assets into `sdk\`, `install.bat --skip-st` (84 s, exit 0, unpacks BurnTool /
+  flash_download_tool / hterm088-windows / python313 / scomm), then `install.bat` itself (25 s,
+  exit 0, ST lands in `sdk\stm32cubeprog`, 58 files in `bin`, the JRE patch takes `bin\jre` to 186
+  files and 96 DLLs, the 170 MB installer folder removed), then `start.bat --port 9495`: HTTP 200,
+  `/api/state` and `/api/groups` both answer, three sample sections present. Two gaps fell out.
+  Step 3 called the ST installer "silent" when it actually asks for elevation, and a refused UAC
+  prompt is a perfectly normal outcome nobody had written down. `--skip-st` was missing from Quick
+  start entirely. Both are in step 3 now, and `SKILL.md` says the same.
 - **1.5.4** (2026-12-09): tested the previous wording for real instead of trusting it. Installed
   the skill from the published tag into an empty directory: it lands in
   `.agents\skills\zmlm88-firmware-flashing-assistant\` with `SKILL.md` + `references/` only -
