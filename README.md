@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.5.2**.
+Version **v1.5.3**.
 
 > **Also installable as an Agent Skill**:
 > `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
@@ -186,8 +186,15 @@ for indexing after pushing.
 
 ## Version
 
-Currently **v1.5.2**. The footer shows the version.
+Currently **v1.5.3**. The footer shows the version.
 
+- **1.5.3** (2026-12-09): the Path convention in `SKILL.md` assumed the reader was already standing
+  in the project root. A skill installed with `npx skills add` sits in `.agents\skills\...` with no
+  code beside it, so every relative path resolved into the skill folder and `install.bat` was never
+  there. It now says to stop and ask for the clone path when `install.bat` is absent, rather than
+  guess one. Found while checking that: the working copy's `SKILL.md` was still the pre-1.4.9 text
+  and had lost the `stm32cubeprog-jre-2.24.0.zip` paragraph entirely, so the two copies disagreed
+  on which files ship in the Release. Both are byte-identical again.
 - **1.5.2** (2026-12-09): the `npx skills add` line near the top was a bare command with no
   context. The CLI installs *project-scoped* - relative to wherever you run it - and a skill
   carries only `SKILL.md` + `references/`, never `install.bat`, `app\` or `sdk\`. Verified the

@@ -13,6 +13,12 @@ tools on this machine. No server, no nginx, no remote agent.
 > `skills\zmlm88-firmware-flashing-assistant\` and the `references\` folder beside it holds the
 > detailed notes; installing it as a skill carries `SKILL.md` + `references\` along. The code
 > stays in the repository, so run `install.bat` first and then follow this document.
+>
+> **If `install.bat` is not in the current directory, stop and ask.** A skill installed with
+> `npx skills add` lands in `.agents\skills\zmlm88-firmware-flashing-assistant\` and carries no
+> code at all, so `install.bat` sits nowhere near it. Ask the user where the clone is, move
+> there, and only then run anything below — do not guess the path, and do not substitute the
+> skill folder for the project root.
 
 ## Prerequisites
 
