@@ -121,6 +121,10 @@ call :sdk_rename
 echo     sdk ready: BurnTool / flash_download_tool / hterm088-windows
 goto :sdk_done
 :sdk_nozip
+rem  Create sdk\ even on the path that downloads nothing. Every document says "drop the file into
+rem  sdk\", and someone who has just cloned the repo has no such folder - they would have to make it
+rem  by hand before they could follow their own instructions.
+if not exist "%ROOT%\sdk" mkdir "%ROOT%\sdk" >nul 2>&1
 echo [1.5] sdk\sdk-all.zip not found - it ships as a Release asset, not inside git.
 echo       %SDK_URL%
 echo       %SDK_JRE_URL%
@@ -318,9 +322,9 @@ exit /b 0
 :stm_noinstall
 echo.
 echo [STM32] installer not found under sdk\SetupSTM32CubeProgrammer_^*
-echo         (install.bat deletes that folder once STM32CubeProgrammer is in place,
-echo          so this only shows up when sdk\stm32cubeprog is gone or broken)
-echo         Unzip sdk\sdk-all.zip into sdk\ again to get the installer back, or install ST manually:
+echo         Normal on a fresh clone, where sdk-all.zip has not been unpacked yet - and after
+echo         install.bat has deleted the installer folder because STM32CubeProgrammer was in place.
+echo         Unzip sdk\sdk-all.zip into sdk\ to get the installer, or install ST manually:
 echo           install dir:  %ROOT%\sdk\stm32cubeprog
 echo           or point .env ZMLM88_STM32_CLI to its bin\STM32_Programmer_CLI.exe
 echo.

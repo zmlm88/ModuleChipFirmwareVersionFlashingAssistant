@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.4.9**.
+Version **v1.5.0**.
 
 > **Also installable as an Agent Skill**: `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
 > The skill carries the workflow only, not the tool itself. Install the tool first (Quick start below); the skill tells an agent how to drive it.
@@ -157,6 +157,12 @@ for indexing after pushing.
 
 Currently **v1.3.9**. The footer shows the version.
 
+- **1.5.0** (2026-12-09): `install.bat` now creates `sdk\` even when it downloads nothing. Every
+  document says "drop the file into `sdk\`", yet a fresh clone has no such folder and the script
+  only made one inside `--fetch`, so the instruction could not be followed without creating the
+  directory by hand. Checked by exporting HEAD to an empty folder and running the installer: exit
+  code 0, and `sdk\` now exists and is empty. Also rewrote the `[STM32] installer not found`
+  message, which said "again" and "back" to people who had never installed it.
 - **1.4.9** (2026-12-09): `--fetch` now pulls `stm32cubeprog-jre-2.24.0.zip` too. It is a separate
   Release asset and was never inside `sdk-all.zip`, yet three places claimed otherwise (the
   `fix-st-jre.ps1` header, its offline hint, and a comment in `install.bat`), so anyone following
