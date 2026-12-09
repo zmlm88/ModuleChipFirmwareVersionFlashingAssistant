@@ -23,6 +23,18 @@ tools on this machine. No server, no nginx, no remote agent.
   (see `references/vendors.md`).
   `install.bat` unpacks `sdk\sdk-all.zip` and silently installs STM32CubeProgrammer into
   `sdk\stm32cubeprog` (use `install.bat --skip-st` if you only flash Espressif / HiSilicon).
+- **That zip is not in the repository** — it is 339 MB of vendor toolchains and ships as a Release
+  asset. A fresh clone therefore has an empty `sdk\`, and `install.bat` on its own stops at that
+  step with a warning. Two ways to get it:
+  - `install.bat --fetch` — the script downloads it from the latest Release with curl and refuses
+    the file unless its SHA-256 matches. On a slow line this is roughly 30 minutes; run it in a
+    window the user can see, do not hide it.
+  - Download `sdk-all.zip` from
+    <https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant/releases/latest> and drop
+    it into `sdk\` before running `install.bat`.
+
+  Check `sdk\sdk-all.zip` exists before telling the user the install succeeded; an install without
+  it leaves every flashing route dead with `no …exe found`.
 - The top-bar "Serial tool" button launches `sdk\hterm088-windows\hterm.exe` directly; no extra
   configuration needed.
 - The spreadsheet is `data\*.xlsx` (with more than one present, `ZMLM88_XLSX` in `.env` is
