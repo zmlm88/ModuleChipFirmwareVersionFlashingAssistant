@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.4.5**.
+Version **v1.4.6**.
 
 > **Also installable as an Agent Skill**: `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
 > The skill carries the workflow only, not the tool itself. Install the tool first (Quick start below); the skill tells an agent how to drive it.
@@ -149,6 +149,9 @@ for indexing after pushing.
 
 Currently **v1.3.9**. The footer shows the version.
 
+- **1.4.6** (2026-12-09): the skill delivers the local address as a link card (an artifact carrying
+  the project name) instead of an inline Markdown link, which renders as blue underlined text
+  inside the paragraph.
 - **1.4.5** (2026-12-09): the page `<title>` is `ModuleChipFirmwareVersionFlashingAssistant`, matching
   the link label the skill hands over, so a client that reads the page title still shows the
   right card. The e-mail signature stays inside the page and at the table footer.

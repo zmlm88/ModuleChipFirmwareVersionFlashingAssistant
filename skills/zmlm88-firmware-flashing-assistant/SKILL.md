@@ -43,11 +43,17 @@ old logic keeps running.
 
 ## Hand the address to the user
 
-The service is useless until the user can click into it. The moment the port answers, put the
-address in front of them as a **clickable link labelled with the project name**, alone on its own
-line, so the client renders it as a card:
+The service is useless until the user can click into it. Once the port answers, deliver the
+address as a **link card**, not as text in the reply body:
 
-[ModuleChipFirmwareVersionFlashingAssistant](http://127.0.0.1:9494/)
+- In Work / Doubao, deliver the URL as an artifact: `present_files` with `source` set to
+  `http://127.0.0.1:9494/` and `name` set to `ModuleChipFirmwareVersionFlashingAssistant`. That
+  renders the rounded card with a link icon, the project name and a timestamp — which is what the
+  user expects.
+- **Do not settle for inline `[text](url)` in a paragraph.** It renders as blue underlined text
+  in the middle of the answer. That is the "ugly" the user will complain about, even though the
+  link technically works. Only fall back to a bare Markdown link on its own line when the client
+  has no card channel at all.
 
 Rules for the agent:
 
@@ -56,12 +62,12 @@ Rules for the agent:
   running — say what failed and point at the log instead of handing over a dead link.
 - **Use the real port.** `--port` on the command line wins, then `ZMLM88_PUBLIC_PORT` in `.env`,
   then the 9494 default. Do not print 9494 when the user started it with `start.bat --port 8088`.
-- **Keep it clickable.** A plain Markdown link on its own line — never inside a code block or
-  backticks, and never the bare URL without the label. The label is what the user sees and clicks.
-- **The label is exactly the project name**: `ModuleChipFirmwareVersionFlashingAssistant` — no
+- **The card title is exactly the project name**: `ModuleChipFirmwareVersionFlashingAssistant` — no
   version suffix, no "local", no "web UI", no port number. The page's own `<title>` carries the
   same string, so a client that reads the page title instead of the label still shows the same
   card. Do not rename it to "firmware table" or anything descriptive.
+- **Never put the URL in a code block**, and never hand over an address that did not pass the
+  health check above.
 - **It is a local address.** `127.0.0.1` only works on this PC. From a phone or another machine
   the user needs `--host 0.0.0.0` plus an inbound firewall rule; that is a separate decision, so
   ask before exposing the port to the network.
