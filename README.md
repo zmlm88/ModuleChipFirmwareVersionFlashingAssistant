@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.4.2**.
+Version **v1.4.3**.
 
 > **Also installable as an Agent Skill**: `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
 > The skill carries the workflow only, not the tool itself. Install the tool first (Quick start below); the skill tells an agent how to drive it.
@@ -149,6 +149,10 @@ for indexing after pushing.
 
 Currently **v1.3.9**. The footer shows the version.
 
+- **1.4.3** (2026-12-09): the skill now asks whether the service should start automatically at
+  sign-in, and registers it only after a yes — a per-user Startup shortcut with `--no-browser`
+  (needs no administrator rights), plus how to check, run and remove it, and the elevated
+  scheduled-task variant for tools that demand admin.
 - **1.4.2** (2026-12-09): the skill now ships its references — `references/api.md` (every endpoint,
   request body and the job contract) and `references/vendors.md` (where each vendor tool lives,
   how it is driven, the traps), both English. SKILL.md gained a Code map and a Further reading

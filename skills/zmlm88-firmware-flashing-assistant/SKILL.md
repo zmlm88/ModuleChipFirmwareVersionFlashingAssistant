@@ -1,6 +1,6 @@
 ---
 name: zmlm88-firmware-flashing-assistant
-description: Windows single-PC tool (FastAPI + WebUI, port 9494) that keeps a chip firmware version record table in xlsx and pushes one selected row into the local vendor flasher with a single click. Covers Espressif ESP32 and ESP8266 through Flash Download Tool, HiSilicon WS53 and WS63 through BurnTool, and STM32 through STM32CubeProgrammer; other families such as Bouffalo and LCM32 can still be recorded in the same table but have no flashing channel yet. Use it when the user wants to add, edit or delete firmware records (category sections, chip, firmware file, image number, time), upload or download a firmware file, click 'Inject to programmer' to open the matching tool with the file path and flash offset already filled in, diagnose a failed injection (job status, log tail), or install, migrate and self-check this single-PC service.
+description: Windows single-PC tool (FastAPI + WebUI, port 9494) that keeps a chip firmware version record table in xlsx and pushes one selected row into the local vendor flasher with a single click. Covers Espressif ESP32 and ESP8266 through Flash Download Tool, HiSilicon WS53 and WS63 through BurnTool, and STM32 through STM32CubeProgrammer; other families such as Bouffalo and LCM32 can still be recorded in the same table but have no flashing channel yet. Use it when the user wants to add, edit or delete firmware records (category sections, chip, firmware file, image number, time), upload or download a firmware file, click 'Inject to programmer' to open the matching tool with the file path and flash offset already filled in, diagnose a failed injection (job status, log tail), or install, migrate, self-check and auto-start this single-PC service at sign-in.
 ---
 
 # ZMLM88 firmware records + injection (single-PC)
@@ -40,6 +40,86 @@ stop.bat                               :: stop the service (kills by port)
 
 After changing Python code you must restart the service (`stop.bat` → `start.bat`), otherwise the
 old logic keeps running.
+
+## Start automatically at sign-in (ask the user first)
+
+Once `install.bat` has finished and `start.bat` has been proven to work, **ask the user once**
+whether the service should come up by itself after a reboot. Phrase it as a plain yes/no
+question, for example: *"The service works now. Do you want it to start automatically every time
+this PC boots, or would you rather start it by hand with `start.bat`?"*
+
+Rules for the agent:
+
+- **Never register anything before the user answers yes.** No shortcut, no registry value, no
+  scheduled task. If the answer is no or unclear, leave the machine exactly as it is and say so.
+- Explain the trade-off in one line: auto-start keeps the page reachable at
+  `http://127.0.0.1:9494/` right after boot, but the service then runs whenever the user is signed
+  in, whether or not they are flashing anything.
+- A shared or lab machine is a reason to decline — say it once, do not push.
+
+### Enabling it (verified, no administrator rights needed)
+
+A shortcut in the per-user Startup folder. This does not touch the registry, does not need
+elevation, and is removed by deleting one file.
+
+```powershell
+$root = '<project root>'          # the folder that holds start.bat
+$lnk  = Join-Path ([Environment]::GetFolderPath('Startup')) 'ZMLM88 Firmware Flashing.lnk'
+$ws   = New-Object -ComObject WScript.Shell
+$s    = $ws.CreateShortcut($lnk)
+$s.TargetPath       = "$root\start.bat"
+$s.Arguments        = '--no-browser'
+$s.WorkingDirectory = $root
+$s.WindowStyle      = 7          # 7 = minimized, the console waits in the taskbar
+$s.Description      = 'Start the ZMLM88 firmware flashing service at sign-in'
+$s.Save()
+```
+
+`--no-browser` is deliberate: at sign-in nobody wants a browser tab thrown at them. The page is
+still reachable at `http://127.0.0.1:9494/` whenever they open it.
+
+### Checking and removing it
+
+```powershell
+$lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'ZMLM88 Firmware Flashing.lnk'
+Test-Path $lnk                                                  # is it registered
+(New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath   # where does it point
+Start-Process $lnk                                              # run it once to prove it works
+Remove-Item -LiteralPath $lnk                                   # turn auto-start off
+```
+
+The Startup folder is per user:
+`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`. Registering for all users instead
+(that path under `%ProgramData%`) needs an elevated shell — do not attempt it unasked.
+
+### If the user needs it elevated
+
+Some vendor tools refuse to run without administrator rights. Then a scheduled task is the right
+shape, but registering one from a normal shell fails with `Access is denied` — the user must open
+an **elevated** PowerShell and run it there. Show them the command, do not run it silently:
+
+```powershell
+$root = '<project root>'
+$act  = New-ScheduledTaskAction -Execute 'cmd.exe' -WorkingDirectory $root `
+          -Argument ('/c start "" "' + $root + '\start.bat" --no-browser')
+$trg  = New-ScheduledTaskTrigger -AtLogOn
+$set  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+          -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero)
+Register-ScheduledTask -TaskName 'ZMLM88 Firmware Flashing' -Action $act -Trigger $trg `
+  -Settings $set -Description 'Starts start.bat --no-browser at logon' -Force
+```
+
+Remove it with `Unregister-ScheduledTask -TaskName 'ZMLM88 Firmware Flashing' -Confirm:$false`.
+
+### After it is on
+
+- `stop.bat` still works: it kills whatever listens on the port, no matter who started it.
+- Auto-start does **not** survive moving the folder. If the project is relocated, delete the old
+  shortcut and create a new one — the `.lnk` stores an absolute path and will silently point at a
+  folder that no longer exists.
+- If the page does not answer after a reboot, the service probably died on startup (missing
+  `.venv`, occupied port). Run `start.bat` by hand once to see the error, then fix it before
+  re-registering.
 
 ## Injection routing (`app\flasher.py::run`)
 
