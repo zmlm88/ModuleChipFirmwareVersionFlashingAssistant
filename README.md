@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.4.6**.
+Version **v1.4.7**.
 
 > **Also installable as an Agent Skill**: `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
 > The skill carries the workflow only, not the tool itself. Install the tool first (Quick start below); the skill tells an agent how to drive it.
@@ -30,8 +30,10 @@ stop.bat         :: stop the service
    `sdk\python313` — nothing is installed, no admin rights, nothing written to the registry or
    PATH, no antivirus prompts. The zip still carries a 30 MB installer, used only when the
    portable copy is missing. Already have Python 3.11+? This step is skipped entirely.
-2. Download `sdk-all.zip` from this repository's Release and drop it into `sdk\` (339.4 MB;
-   Espressif / HiSilicon / serial / ST toolchains plus portable Python 3.13). SHA-256 must be
+2. Download `sdk-all.zip` (339.4 MB) and drop it into `sdk\` — Espressif / HiSilicon / serial / ST
+   toolchains plus portable Python 3.13. It ships in the
+   [Releases](https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant/releases/latest)
+   page; SHA-256 must be
    `E15FC6ADC0D19646D443D6322DA6BC00F14A0DAA6EF89A42A87EF6E85A86EC6B`.
 3. Run `install.bat` (unpacks `sdk-all.zip` into `sdk\` and installs STM32CubeProgrammer silently
    into `sdk\stm32cubeprog`), then run `start.bat`.
@@ -129,8 +131,8 @@ If the ST install fails, run `tools\install-stm32.ps1` on its own (log at
 `sdk\.stwork\install.log`). When STM32CubeProgrammer's GUI flashes and quits while the CLI works
 fine, its bundled JRE was copied incompletely (about 60 native libraries missing, such as
 `bin\jre\bin\glass.dll`); `install.bat` checks and repairs this automatically, or run
-`tools\fix-st-jre.ps1` directly — the patch `sdk\stm32cubeprog-jre-2.24.0.zip` ships in the
-Release.
+`tools\fix-st-jre.ps1` directly — the 2.3 MB patch `sdk\stm32cubeprog-jre-2.24.0.zip` ships in
+the same Release.
 
 ## As an Agent Skill
 
@@ -149,6 +151,10 @@ for indexing after pushing.
 
 Currently **v1.3.9**. The footer shows the version.
 
+- **1.4.7** (2026-12-09): `sdk-all.zip` (339.4 MB) and `stm32cubeprog-jre-2.24.0.zip` are now
+  published as Release assets, so a clone can actually be installed. Quick start links to the
+  Releases page instead of saying "this repository's Release", and the SHA-256 in the README was
+  verified against the uploaded file.
 - **1.4.6** (2026-12-09): the skill delivers the local address as a link card (an artifact carrying
   the project name) instead of an inline Markdown link, which renders as blue underlined text
   inside the paragraph.
