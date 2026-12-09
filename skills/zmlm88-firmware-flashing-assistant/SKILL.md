@@ -58,6 +58,10 @@ Rules for the agent:
   then the 9494 default. Do not print 9494 when the user started it with `start.bat --port 8088`.
 - **Keep it clickable.** A plain Markdown link on its own line — never inside a code block or
   backticks, and never the bare URL without the label. The label is what the user sees and clicks.
+- **The label is exactly the project name**: `ModuleChipFirmwareVersionFlashingAssistant` — no
+  version suffix, no "local", no "web UI", no port number. The page's own `<title>` carries the
+  same string, so a client that reads the page title instead of the label still shows the same
+  card. Do not rename it to "firmware table" or anything descriptive.
 - **It is a local address.** `127.0.0.1` only works on this PC. From a phone or another machine
   the user needs `--host 0.0.0.0` plus an inbound firewall rule; that is a separate decision, so
   ask before exposing the port to the network.
