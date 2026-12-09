@@ -47,7 +47,7 @@ old logic keeps running.
 | Chip starts with `ESP`, or the category name mentions Espressif | `app\espflash.py` | Opens Flash Download Tool, picks the ChipType, fills the file into the first download row and ticks it, **never clicks START** |
 | Chip is `WS53/WS63/Sparta/TG0/TG1/TG2/XILING…`, or the category name mentions HiSilicon | `app\hisilicon.py` | Opens BurnTool, writes `configure\config_chip_type.ini` first, then goes Option→Change chip, adds the file to the file list, **never clicks Start burn** |
 | Chip starts with `STM32`, or the category name mentions STM32 | `app\stcubeprog.py` | Opens STM32CubeProgrammer (`sdk\stm32cubeprog\bin\`), fills the file path on the "erasing and programming" page, **selects no chip and starts no burn** |
-| Anything else | `app\flasher.py` (fallback) | No flashing channel available: returns the "this chip has no matching flashing channel / contact the author" message and launches nothing |
+| Anything else | `app\flasher.py` (fallback) | No flashing channel available: returns the "No flashing channel for this chip / contact the author" message and launches nothing |
 
 `mode=prepare` only prepares, without writing (STM32 is the exception: it opens the UI without
 filling the file); `mode=inject` actually fills the file in. The "Inject to programmer" button
@@ -86,7 +86,7 @@ submits `inject`.
 | Symptom | Cause | Fix |
 |---|---|---|
 | `no …exe found` / injection fails immediately | The tool in `sdk\` was deleted or never unpacked | Run `install.bat` (unpacks `sdk\sdk-all.zip`), or check `ZMLM88_HS_TOOL_EXE` / `ZMLM88_ESP_TOOL_EXE` in `.env` |
-| `this chip has no matching flashing channel` | The chip neither starts with `ESP` nor appears in the HiSilicon / STM32 lists | Follow the on-page hint and contact the author for more support (zmlm88@126.com); a new chip family needs a new branch from the author |
+| `No flashing channel for this chip` | The chip neither starts with `ESP` nor appears in the HiSilicon / STM32 lists | Follow the on-page hint and contact the author for more support (zmlm88@126.com); a new chip family needs a new branch from the author |
 | The HiSilicon chip was not switched | The Option menu was blocked / the ini write failed | The job log reports that the chip switch through the Option menu failed, and continues with the chip written at startup; make sure `configure\config_chip_type.ini` is writable |
 | The Espressif main window never appears and the log has a `UnicodeDecodeError` | The tool wrote its last Chinese path as GBK | Self-healed already (a non-UTF-8 `*download.conf` is renamed to `.bad-*`); if it keeps happening, check `%TEMP%\zmlm88_esp_flash_tool.log` |
 | STM32 reports `…STM32CubeProgrammer.exe not found` | The ST tool is not installed, or not under `sdk\stm32cubeprog` | Run `install.bat`, or set `ZMLM88_STM32_GUI` in `.env` |

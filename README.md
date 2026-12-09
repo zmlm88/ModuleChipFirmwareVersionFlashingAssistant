@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.4.0**.
+Version **v1.4.1**.
 
 > **Also installable as an Agent Skill**: `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
 > The skill carries the workflow only, not the tool itself. Install the tool first (Quick start below); the skill tells an agent how to drive it.
@@ -149,6 +149,9 @@ for indexing after pushing.
 
 Currently **v1.3.9**. The footer shows the version.
 
+- **1.4.1** (2026-12-09): fixed a doc/code mismatch — SKILL.md quoted "this chip has no matching
+  flashing channel", but `app\flasher.py` actually returns "No flashing channel for this chip";
+  the work copy got the same wording, the sample-row note and the binary rules for gif/png.
 - **1.4.0** (2026-12-09): the skill installs straight from the repository (`npx skills add`), and
   its description now names ESP32 / ESP8266 / WS53 / WS63 literally, so searching a chip family finds it.
 - **1.3.9** (2026-12-08): README gained a Demo section labelling the screen recording, and a
