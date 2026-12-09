@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.5.3**.
+Version **v1.5.4**.
 
 > **Also installable as an Agent Skill**:
 > `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
@@ -186,8 +186,16 @@ for indexing after pushing.
 
 ## Version
 
-Currently **v1.5.3**. The footer shows the version.
+Currently **v1.5.4**. The footer shows the version.
 
+- **1.5.4** (2026-12-09): tested the previous wording for real instead of trusting it. Installed
+  the skill from the published tag into an empty directory: it lands in
+  `.agents\skills\zmlm88-firmware-flashing-assistant\` with `SKILL.md` + `references/` only -
+  no `install.bat`, no `app\`, no `sdk\`, no `requirements.txt` - so all 35 relative paths in
+  `SKILL.md` pointed at nothing, and the text matched the repo byte for byte once line endings were
+  normalised. A second install inside a clone showed the project root is `..\..\..` from the skill
+  folder, so 1.5.3's 'stop and ask' would have interrupted the user while the answer sat three levels
+  up. It now says to walk up until `install.bat` appears and only ask when it does not.
 - **1.5.3** (2026-12-09): the Path convention in `SKILL.md` assumed the reader was already standing
   in the project root. A skill installed with `npx skills add` sits in `.agents\skills\...` with no
   code beside it, so every relative path resolved into the skill folder and `install.bat` was never
