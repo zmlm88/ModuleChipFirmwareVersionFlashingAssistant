@@ -4,7 +4,7 @@ A firmware version record table, plus one click to push a row into the vendor fl
 this machine. **Everything runs on a single Windows PC**: one FastAPI process serves the web UI,
 reads and writes the xlsx in place, and drives each vendor's flasher — no nginx, no flashing
 agent, no server to connect to. Port **9494**, UI in English by default with a Chinese switch.
-Version **v1.4.8**.
+Version **v1.4.9**.
 
 > **Also installable as an Agent Skill**: `npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant --skill zmlm88-firmware-flashing-assistant`
 > The skill carries the workflow only, not the tool itself. Install the tool first (Quick start below); the skill tells an agent how to drive it.
@@ -30,12 +30,17 @@ stop.bat         :: stop the service
    `sdk\python313` — nothing is installed, no admin rights, nothing written to the registry or
    PATH, no antivirus prompts. The zip still carries a 30 MB installer, used only when the
    portable copy is missing. Already have Python 3.11+? This step is skipped entirely.
-2. Get `sdk-all.zip` (339.4 MB) into `sdk\` — Espressif / HiSilicon / serial / ST toolchains plus
-   portable Python 3.13. Two ways: run `install.bat --fetch` and it downloads the file from the
+2. Two files go into `sdk\`:
+   - `sdk-all.zip` (339.4 MB) — Espressif / HiSilicon / serial / ST toolchains plus portable
+     Python 3.13.
+   - `stm32cubeprog-jre-2.24.0.zip` (2.4 MB) — the 60 JRE natives a killed ST install leaves out;
+     the STM32CubeProgrammer GUI will not start without them. It is **not** inside `sdk-all.zip`.
+
+   Either run `install.bat --fetch` — it pulls both from the
    [Releases](https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant/releases/latest)
-   page and verifies the SHA-256 for you, or download it yourself and drop it into `sdk\`.
-   Either way the SHA-256 must be
-   `E15FC6ADC0D19646D443D6322DA6BC00F14A0DAA6EF89A42A87EF6E85A86EC6B`.
+   page and verifies each SHA-256 — or download them yourself. The digests must be
+   `E15FC6ADC0D19646D443D6322DA6BC00F14A0DAA6EF89A42A87EF6E85A86EC6B` and
+   `2D3C6CE8489D6BF160A61292E97A677CBBF795DB59AAD81F6B7BD6DDF691131C`.
 3. Run `install.bat` (unpacks `sdk-all.zip` into `sdk\` and installs STM32CubeProgrammer silently
    into `sdk\stm32cubeprog`), then run `start.bat`.
 4. Put the spreadsheet in `data\`; by default it reads `data\zmlm88-software-records.xlsx` (when
@@ -152,6 +157,11 @@ for indexing after pushing.
 
 Currently **v1.3.9**. The footer shows the version.
 
+- **1.4.9** (2026-12-09): `--fetch` now pulls `stm32cubeprog-jre-2.24.0.zip` too. It is a separate
+  Release asset and was never inside `sdk-all.zip`, yet three places claimed otherwise (the
+  `fix-st-jre.ps1` header, its offline hint, and a comment in `install.bat`), so anyone following
+  those instructions went hunting for a file that was not there. Downloading is now one shared
+  subroutine, `:fetch_one`; the 339 MB zip is required, the 2.4 MB patch is a warning only.
 - **1.4.8** (2026-12-09): `install.bat --fetch` downloads `sdk-all.zip` from the Release and
   verifies the SHA-256, so a fresh clone no longer needs a manual download. Without the flag the
   script prints the URL and stops at the vendor-tools step. Fixed a real bug found while testing:

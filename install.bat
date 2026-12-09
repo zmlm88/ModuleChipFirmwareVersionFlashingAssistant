@@ -41,6 +41,11 @@ rem  Where the vendor bundle comes from when sdk\sdk-all.zip is missing. "latest
 rem  the newest Release, so this line never needs editing after a new release.
 set "SDK_URL=https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant/releases/latest/download/sdk-all.zip"
 set "SDK_SHA=E15FC6ADC0D19646D443D6322DA6BC00F14A0DAA6EF89A42A87EF6E85A86EC6B"
+rem  The ST JRE patch rides in its own Release asset, NOT inside sdk-all.zip (checked: 4172 entries,
+rem  no jre in it). It is only 2.4 MB, so --fetch always pulls it too - without it a damaged ST
+rem  install can only be repaired from the 170 MB ST installer folder, which gets deleted afterwards.
+set "SDK_JRE_URL=https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant/releases/latest/download/stm32cubeprog-jre-2.24.0.zip"
+set "SDK_JRE_SHA=2D3C6CE8489D6BF160A61292E97A677CBBF795DB59AAD81F6B7BD6DDF691131C"
 
 rem ---------- 1. find Python 3.11+ (install the bundled one when missing) ----------
 rem  Order: system python (py -3 / python / python3) -> sdk\python313 (portable copy
@@ -118,6 +123,7 @@ goto :sdk_done
 :sdk_nozip
 echo [1.5] sdk\sdk-all.zip not found - it ships as a Release asset, not inside git.
 echo       %SDK_URL%
+echo       %SDK_JRE_URL%
 set "ARGS=%*"
 rem  %* empty leaves ARGS undefined, and an undefined %ARGS% is not expanded at all, which
 rem  would hand cmd a literal "%ARGS:--fetch=%" and make it fail. Check defined first.
@@ -125,9 +131,9 @@ if not defined ARGS goto :sdk_nofetch
 if /i not "%ARGS:--fetch=%"=="%ARGS%" goto :sdk_do_fetch
 :sdk_nofetch
 echo [WARN] sdk\sdk-all.zip is missing, so the vendor tools cannot be unpacked.
-echo        Either rerun "install.bat --fetch" to download it (339 MB), or put the file
-echo        into sdk\ and run install.bat again.
-echo        It should contain BurnTool, flash_download_tool, hterm088-windows, ST installer.
+echo        Either rerun "install.bat --fetch" to download it (339 MB) plus the 2.4 MB ST JRE
+echo        patch, or download both from the Release above and drop them into sdk\ by hand.
+echo        sdk-all.zip should contain BurnTool, flash_download_tool, hterm088-windows, ST installer.
 goto :sdk_done
 :sdk_do_fetch
 call :fetch_sdk
@@ -279,7 +285,8 @@ exit /b 0
 :drop_st_setup
 rem  After a good install the ~170 MB ST installer folder has done its job: drop it, so the
 rem  project does not carry a second copy of the tool. Normal reruns do not need it, only a
-rem  JRE repair does - and sdk\sdk-all.zip still holds a copy for that case.
+rem  JRE repair does - and that case is covered by sdk\stm32cubeprog-jre-2.24.0.zip, which
+rem  --fetch pulls as its own Release asset (it is not inside sdk-all.zip).
 if not exist "%ROOT%\sdk\SetupSTM32CubeProgrammer_*" exit /b 0
 set "ST_RUN="
 for /f "delims=" %%L in ('tasklist /nh 2^>nul ^| find /i "SetupSTM32CubeProgrammer"') do set "ST_RUN=1"
@@ -476,35 +483,53 @@ echo            Put python313\ or the installer into sdk\, or install Python 3.1
 echo            by hand, then rerun install.bat.
 exit /b 1
 
-rem ---------- :fetch_sdk - pull sdk-all.zip from the Release and verify it ----------
-rem  curl.exe ships with Windows 10 1803 and later; Invoke-WebRequest is the fallback. On any
-rem  failure the partial file is deleted and 1 is returned, so the caller prints the manual path.
+rem ---------- :fetch_sdk - pull the Release assets and verify them ----------
+rem  Two files, not one: sdk-all.zip (339 MB, the whole vendor bundle) and the ST JRE patch
+rem  (2.4 MB) which is a separate asset and is NOT inside sdk-all.zip. The first is required - no
+rem  vendor tools means no flashing - while the patch only matters when STM32CubeProgrammer's
+rem  bundled JRE turns out short of natives, so a failure there is a warning, not a stop.
+rem  curl.exe ships with Windows 10 1803 and later; Invoke-WebRequest is the fallback.
 :fetch_sdk
 if not exist "%ROOT%\sdk" mkdir "%ROOT%\sdk" >nul 2>&1
 set "CURL=%SystemRoot%\System32\curl.exe"
 if not exist "%CURL%" set "CURL="
 echo     downloading 339 MB from the latest Release - slow lines can take 30 minutes ...
+call :fetch_one "%SDK_URL%" "%ROOT%\sdk\sdk-all.zip" "%SDK_SHA%" "sdk-all.zip"
+if errorlevel 1 exit /b 1
+echo     downloading the 2.4 MB ST JRE patch ...
+call :fetch_one "%SDK_JRE_URL%" "%ROOT%\sdk\stm32cubeprog-jre-2.24.0.zip" "%SDK_JRE_SHA%" "stm32cubeprog-jre-2.24.0.zip"
+if errorlevel 1 echo     [WARN] the JRE patch did not arrive - only matters if STM32CubeProgrammer's GUI later refuses to start.
+exit /b 0
+
+rem ---------- :fetch_one <url> <dest> <sha256> <label> ----------
+rem  Delayed expansion inside: the hash loop sets GOT per line and %GOT% would be frozen at parse.
+:fetch_one
+setlocal EnableDelayedExpansion
+set "F_URL=%~1"
+set "F_DST=%~2"
+set "F_SHA=%~3"
+set "F_LAB=%~4"
 if defined CURL (
-  "%CURL%" -L --fail --retry 2 --retry-delay 3 --progress-bar -o "%ROOT%\sdk\sdk-all.zip" "%SDK_URL%"
+  "%CURL%" -L --fail --retry 2 --retry-delay 3 --progress-bar -o "%F_DST%" "%F_URL%"
 ) else (
-  "%PS%" -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; try { Invoke-WebRequest -Uri '%SDK_URL%' -OutFile '%ROOT%\sdk\sdk-all.zip' -UseBasicParsing } catch { exit 1 }"
+  "%PS%" -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; try { Invoke-WebRequest -Uri '%F_URL%' -OutFile '%F_DST%' -UseBasicParsing } catch { exit 1 }"
 )
-if not exist "%ROOT%\sdk\sdk-all.zip" (
-  echo     [WARN] download failed - no network, or GitHub is not reachable from this machine.
-  exit /b 1
+if not exist "%F_DST%" (
+  echo     [WARN] !F_LAB! download failed - no network, or GitHub is not reachable from this machine.
+  endlocal & exit /b 1
 )
-echo     verifying SHA-256 ...
+echo     verifying !F_LAB! SHA-256 ...
 set "GOT="
-for /f "skip=1 delims=" %%H in ('certutil -hashfile "%ROOT%\sdk\sdk-all.zip" SHA256 2^>nul') do (
+for /f "skip=1 delims=" %%H in ('certutil -hashfile "%F_DST%" SHA256 2^>nul') do (
   if not defined GOT if not "%%H"=="" set "GOT=%%H"
 )
-set "GOT=%GOT: =%"
-if /i "%GOT%"=="%SDK_SHA%" (
-  echo     download ok, SHA-256 matches
-  exit /b 0
+set "GOT=!GOT: =!"
+if /i "!GOT!"=="!F_SHA!" (
+  echo     !F_LAB! ok, SHA-256 matches
+  endlocal & exit /b 0
 )
-echo     [WARN] SHA-256 mismatch - the download was deleted.
-echo            expected %SDK_SHA%
-echo            got      %GOT%
-del /q "%ROOT%\sdk\sdk-all.zip" >nul 2>&1
-exit /b 1
+echo     [WARN] !F_LAB! SHA-256 mismatch - the download was deleted.
+echo            expected !F_SHA!
+echo            got      !GOT!
+del /q "%F_DST%" >nul 2>&1
+endlocal & exit /b 1

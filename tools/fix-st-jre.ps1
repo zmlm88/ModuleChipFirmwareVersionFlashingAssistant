@@ -18,7 +18,8 @@
 #   which is why install.bat used to report "already installed" and never repair it.
 #
 # Sources, tried in order:
-#   1) sdk\stm32cubeprog-jre-2.24.0.zip   (~2 MB, the 60 files, shipped with the release)
+#   1) sdk\stm32cubeprog-jre-2.24.0.zip   (~2.4 MB, the 60 files; its own Release asset - it is
+#      NOT inside sdk-all.zip, `install.bat --fetch` downloads it alongside)
 #   2) sdk\SetupSTM32CubeProgrammer_*\SetupSTM32CubeProgrammer*_win64.exe
 #      its 7z payload carries a complete jre\ of the same build (1.8.0_472); needs py7zr
 #
@@ -114,7 +115,8 @@ if (@(Get-MissingJre).Count -gt 0) {
 
     if (-not $setup) {
         Write-Host '[STM32 JRE] no patch zip and no sdk\SetupSTM32CubeProgrammer_* installer - cannot repair offline'
-        Write-Host '           Fix by hand: unzip sdk\sdk-all.zip, put stm32cubeprog-jre-2.24.0.zip in sdk\, rerun.'
+        Write-Host '           Fix by hand: download stm32cubeprog-jre-2.24.0.zip from the latest Release'
+        Write-Host '           (it is a separate asset, not inside sdk-all.zip), put it in sdk\, rerun.'
         exit 2
     }
 
