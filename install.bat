@@ -15,6 +15,8 @@ rem ============================================================
 rem  ZMLM88 single-PC install (Windows, no nginx, no admin needed)
 rem
 rem    install.bat            create .venv, install deps, prepare dirs
+rem    install.bat --fetch    also download sdk\sdk-all.zip from the GitHub Release
+rem    install.bat --skip-st  skip STM32CubeProgrammer
 rem
 rem  Steps: .venv -> pip install -r requirements.txt -> .env -> data/logs
 rem  A self-check report is printed by "python -m app.check".
@@ -35,6 +37,10 @@ set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
 if not exist "%PS%" set "PS=powershell"
 set "TAR=%SystemRoot%\System32\tar.exe"
 if not exist "%TAR%" set "TAR="
+rem  Where the vendor bundle comes from when sdk\sdk-all.zip is missing. "latest" always points at
+rem  the newest Release, so this line never needs editing after a new release.
+set "SDK_URL=https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssistant/releases/latest/download/sdk-all.zip"
+set "SDK_SHA=E15FC6ADC0D19646D443D6322DA6BC00F14A0DAA6EF89A42A87EF6E85A86EC6B"
 
 rem ---------- 1. find Python 3.11+ (install the bundled one when missing) ----------
 rem  Order: system python (py -3 / python / python3) -> sdk\python313 (portable copy
@@ -91,6 +97,7 @@ if exist "%ROOT%\sdk\BurnTool_26.03.3\BurnTool.exe" goto :sdk_have_burntool
 set "NEED_SDK=1"
 :sdk_have_burntool
 if not defined NEED_SDK goto :sdk_done
+:sdk_extract
 if not exist "%ROOT%\sdk\sdk-all.zip" goto :sdk_nozip
 echo [1.5] extracting sdk\sdk-all.zip ^(about 330 MB, be patient^) ...
 "%PS%" -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '%ROOT%\sdk\sdk-all.zip' -DestinationPath '%ROOT%\sdk' -Force"
@@ -109,8 +116,23 @@ call :sdk_rename
 echo     sdk ready: BurnTool / flash_download_tool / hterm088-windows
 goto :sdk_done
 :sdk_nozip
-echo [WARN] sdk\sdk-all.zip not found. Put it into sdk\ and run install.bat again.
+echo [1.5] sdk\sdk-all.zip not found - it ships as a Release asset, not inside git.
+echo       %SDK_URL%
+set "ARGS=%*"
+rem  %* empty leaves ARGS undefined, and an undefined %ARGS% is not expanded at all, which
+rem  would hand cmd a literal "%ARGS:--fetch=%" and make it fail. Check defined first.
+if not defined ARGS goto :sdk_nofetch
+if /i not "%ARGS:--fetch=%"=="%ARGS%" goto :sdk_do_fetch
+:sdk_nofetch
+echo [WARN] sdk\sdk-all.zip is missing, so the vendor tools cannot be unpacked.
+echo        Either rerun "install.bat --fetch" to download it (339 MB), or put the file
+echo        into sdk\ and run install.bat again.
 echo        It should contain BurnTool, flash_download_tool, hterm088-windows, ST installer.
+goto :sdk_done
+:sdk_do_fetch
+call :fetch_sdk
+if exist "%ROOT%\sdk\sdk-all.zip" goto :sdk_extract
+goto :sdk_nofetch
 :sdk_done
 call :sdk_rename
 
@@ -454,3 +476,35 @@ echo            Put python313\ or the installer into sdk\, or install Python 3.1
 echo            by hand, then rerun install.bat.
 exit /b 1
 
+rem ---------- :fetch_sdk - pull sdk-all.zip from the Release and verify it ----------
+rem  curl.exe ships with Windows 10 1803 and later; Invoke-WebRequest is the fallback. On any
+rem  failure the partial file is deleted and 1 is returned, so the caller prints the manual path.
+:fetch_sdk
+if not exist "%ROOT%\sdk" mkdir "%ROOT%\sdk" >nul 2>&1
+set "CURL=%SystemRoot%\System32\curl.exe"
+if not exist "%CURL%" set "CURL="
+echo     downloading 339 MB from the latest Release - slow lines can take 30 minutes ...
+if defined CURL (
+  "%CURL%" -L --fail --retry 2 --retry-delay 3 --progress-bar -o "%ROOT%\sdk\sdk-all.zip" "%SDK_URL%"
+) else (
+  "%PS%" -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; try { Invoke-WebRequest -Uri '%SDK_URL%' -OutFile '%ROOT%\sdk\sdk-all.zip' -UseBasicParsing } catch { exit 1 }"
+)
+if not exist "%ROOT%\sdk\sdk-all.zip" (
+  echo     [WARN] download failed - no network, or GitHub is not reachable from this machine.
+  exit /b 1
+)
+echo     verifying SHA-256 ...
+set "GOT="
+for /f "skip=1 delims=" %%H in ('certutil -hashfile "%ROOT%\sdk\sdk-all.zip" SHA256 2^>nul') do (
+  if not defined GOT if not "%%H"=="" set "GOT=%%H"
+)
+set "GOT=%GOT: =%"
+if /i "%GOT%"=="%SDK_SHA%" (
+  echo     download ok, SHA-256 matches
+  exit /b 0
+)
+echo     [WARN] SHA-256 mismatch - the download was deleted.
+echo            expected %SDK_SHA%
+echo            got      %GOT%
+del /q "%ROOT%\sdk\sdk-all.zip" >nul 2>&1
+exit /b 1
