@@ -26,6 +26,12 @@ Skill notes moved below Quick start where they belong.
 - Added `README.zh-CN.md`. The project is built around HiSilicon parts, `scomm` and Chinese
   Windows, and the Chinese README was dropped in 1.3.6; it is back as a translated copy with a
   language switch at the top of both files.
+- Licence 1.2: company-internal non-commercial use is now explicitly permitted without asking.
+  It sat in a grey area - section 1 allowed use on the team's own machines for non-commercial
+  purposes while 2.1 required permission for use in a revenue-generating production process
+  inside a company, and a pilot line could be read either way. 1.3 now says evaluation,
+  internal tooling and pilot production are free; selling, bundling and hosted services stay
+  under section 2.
 
 ---
 

@@ -1,5 +1,5 @@
 ZMLM88 SOFTWARE LICENSE
-Version 1.1  ·  2026-12-08
+Version 1.2  ·  2026-12-10
 
 Copyright (c) 2026 zmlm88 <zmlm88@126.com>
 All rights reserved.
@@ -22,6 +22,15 @@ obtained from any other source are not licensed.
    non-commercial needs. When using or non-commercially sharing a modified version, you must
    keep the original copyright notices, the author's name and the full text of this licence,
    and clearly state that it is "based on zmlm88's ModuleChipFirmwareVersionFlashingAssistant".
+3. Company-internal non-commercial use. A company or other organisation may install and use the
+   Work internally, free of charge, without asking permission, for evaluation, internal tooling
+   and engineering or pilot production — for example keeping a firmware version table on the
+   team's own machines, or running it on a small pre-production line. This covers use where the
+   Work itself is not what is being sold and the process does not generate revenue from the
+   Work. Reselling the Work, bundling it with products you sell, offering it or an equivalent
+   service to third parties, or running it as part of a process whose direct output is sold all
+   remain under section 2. Larger or production-scale deployment: an email to the author is
+   enough to confirm the terms in writing, free of charge.
 
 ------------------------------------------------------------------------
 2. ACTS THAT REQUIRE PRIOR WRITTEN PERMISSION
@@ -30,8 +39,10 @@ The following require prior written permission from the copyright holder zmlm88
 (zmlm88@126.com):
 
 1. Commercial use. Any use for profit, including but not limited to resale, bundling with
-   hardware products, inclusion in a paid service or product, or use in a revenue-generating
-   production process inside a company.
+   hardware products, inclusion in a paid service or product, or use as part of a
+   revenue-generating production process inside a company. This section is about the Work being
+   sold, bundled or used to earn money; the company-internal non-commercial use described in
+   1.3 needs no permission.
 2. Redistribution. Providing the Work, or a substantial part of it, to any third party in any
    form, including open-source mirrors, public forks, repackaging for file-sharing sites or
    forums, or bundling into commercial or free products.

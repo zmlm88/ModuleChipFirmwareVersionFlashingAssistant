@@ -268,6 +268,9 @@ This work (all source code, scripts, documentation and UI of
   modify freely. Continued use or non-commercial sharing of a modified version requires keeping
   the copyright notice and the full [`LICENSE`](LICENSE), and stating that it is "based on
   zmlm88's ModuleChipFirmwareVersionFlashingAssistant".
+- **Company-internal non-commercial use is free and needs no permission**: a company may install
+  and run it on its own machines for evaluation, internal tooling or pilot production, and an
+  email to the author is enough to confirm the terms in writing for a larger rollout.
 - **Commercial use, redistribution (mirroring / public forks / repackaging) and offering an
   equivalent service require prior written permission** (zmlm88@126.com).
 - Do not remove, hide or alter any copyright notice, authorship mark, build fingerprint, audit
