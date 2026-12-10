@@ -6,6 +6,16 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.5.7 (2026-12-10)
+
+Documentation and demo only; no code change.
+
+- `demo.gif` re-recorded on v1.5.7. The previous clip dated from v1.3.4: its attachment column is
+  empty in every frame, so the step that matters - upload the firmware as a row attachment, then
+  inject it into the programmer - was not visible. The new clip uploads an attachment, selects the
+  row, and ends with the Espressif tool open on that file at offset `0x0`.
+- The demo caption in `README.md` and `README.zh-CN.md` now describes what the clip shows.
+
 ## 1.5.6 (2026-12-10)
 
 README rebuilt for a first-time reader instead of for the person who wrote it: one-line

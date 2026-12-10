@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.5.6**
+**English** · [中文](README.zh-CN.md) · Version **v1.5.7**
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
@@ -12,7 +12,7 @@ a download row and an offset typed in by hand. This keeps the record in the xlsx
 uses, then hands the right file to the right tool at the right offset. Erase / START stays with the
 person standing at the machine.
 
-![demo.gif — select a row, click Inject to programmer, and the Espressif tool opens with the file already filled in](demo.gif)
+![demo.gif — upload the firmware as a row attachment, select the row, click Inject to programmer, and the Espressif tool opens with that file already filled in](demo.gif)
 
 | | |
 | --- | --- |
@@ -224,9 +224,15 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.5.6** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.5.7** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.5.7** (2026-12-10): `demo.gif` re-recorded on the current UI. The old clip was shot on v1.3.4
+  and its attachment column stays empty in all 99 frames — the firmware file goes straight into the
+  tool, so "upload this row's attachment, then hand it to the programmer" is never shown. The new
+  clip starts at the row's ＋, uploads the firmware (the button turns into a green ✓ and the service
+  reports where the file landed), selects the row, and ends with the Espressif tool open on that
+  file at offset `0x0`.
 - **1.5.6** (2026-12-10): README rebuilt for a first-time reader — positioning, demo and three
   install commands come first, the Agent Skill notes moved below Quick start, and the version
   history moved into `CHANGELOG.md`. Added a **Network behaviour** section, because the service
@@ -241,15 +247,6 @@ Currently **v1.5.6** — the footer shows it. The full history, back to 1.0, is 
   Step 3 called the ST installer "silent" when it actually asks for elevation, and a refused UAC
   prompt is a perfectly normal outcome nobody had written down. `--skip-st` was missing from Quick
   start entirely. Both are in step 3 now, and `SKILL.md` says the same.
-- **1.5.4** (2026-12-09): tested the previous wording for real instead of trusting it. Installed
-  the skill from the published tag into an empty directory: it lands in
-  `.agents\skills\zmlm88-firmware-flashing-assistant\` with `SKILL.md` + `references/` only -
-  no `install.bat`, no `app\`, no `sdk\`, no `requirements.txt` - so all 35 relative paths in
-  `SKILL.md` pointed at nothing, and the text matched the repo byte for byte once line endings were
-  normalised. A second install inside a clone showed the project root is `..\..\..` from the skill
-  folder, so 1.5.3's 'stop and ask' would have interrupted the user while the answer sat three levels
-  up. It now says to walk up until `install.bat` appears and only ask when it does not.
-
 ## Contact
 
 WeChat: scan the QR code below. Email: **zmlm88@126.com**.
