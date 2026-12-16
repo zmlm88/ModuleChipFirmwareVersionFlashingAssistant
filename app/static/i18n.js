@@ -311,8 +311,12 @@
     /* ---- 原生弹窗（confirm / prompt）的整句：这些字不进 DOM，靠 zmlm88Msg 翻 ---- */
     "删除「{name}」第 {row} 行这条记录？\n\n保存前会自动备份，误删可从「历史备份」找回。":
       "Delete record {row} in \"{name}\"?\n\nA backup is taken before saving; you can restore it from Backups.",
-    "删除整个品类「{name}」？\n\n会连同表头一起删掉 {total} 行（{n} 条记录）。\n保存前会自动备份，误删可从「历史备份」找回。":
-      "Delete the whole category \"{name}\"?\n\nIt deletes {total} rows including the header ({n} records).\nA backup is taken before saving; you can restore it from Backups.",
+    "删除整个品类「{name}」？\n\n会连同表头一起删掉 {total} 行（{n} 条记录）。\n它在「烧录程序」里的登记（data\\tools.db）会一起清掉；上传的 exe 副本也删，指向 Program Files 那种外部路径不动。\n保存前会自动备份，误删可从「历史备份」找回。":
+      "Delete the whole category \"{name}\"?\n\nIt deletes {total} rows including the header ({n} records).\nIts entry in the Tools registry (data\\tools.db) is removed too, along with the uploaded exe copy; a path pointing outside (e.g. Program Files) is left alone.\nA backup is taken before saving; you can restore it from Backups.",
+    "（登记表里那条也清了）": " (its registry entry is gone too)",
+    "，登记表里那些也清了": " - their registry entries are gone too",
+    "品类改名「{from}」→「{to}」，烧录程序登记也跟着改了":
+      "Category renamed \"{from}\" -> \"{to}\"; its flasher registration moved with it",
     "删除勾选的 {count} 行（第 {rows} 行）？{extra}\n\n保存前会自动备份，误删可从「历史备份」找回。":
       "Delete the {count} ticked rows (row {rows})?{extra}\n\nA backup is taken before saving; you can restore it from Backups.",
     "其中「{names}」的记录被全部勾中，整段品类会一起删掉。":

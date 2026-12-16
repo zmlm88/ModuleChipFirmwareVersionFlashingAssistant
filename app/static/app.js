@@ -877,13 +877,15 @@ async function deleteWholeGroup(name) {
   const n = g.rows.length;
   if (!confirm(sayf("删除整个品类「{name}」？\n\n" +
                     "会连同表头一起删掉 {total} 行（{n} 条记录）。\n" +
+                    "它在「烧录程序」里的登记（data\\tools.db）会一起清掉；上传的 exe 副本也删，指向 Program Files 那种外部路径不动。\n" +
                     "保存前会自动备份，误删可从「历史备份」找回。",
                     { name, total: n + 1, n }))) return;
   try {
-    await api("/api/groups/delete", "POST", { group: name, editor: editorName() });
+    const res = await api("/api/groups/delete", "POST", { group: name, editor: editorName() });
     if (state.selGroup === name) state.selGroup = null;
+    toolsStatusZMLM88 = null;                 // 品类没了，登记状态也变了
     await loadStateZMLM88({ silent: true });
-    toast("已删除品类：" + name);
+    toast(res && res.tool_removed ? "已删除品类：" + name + "（登记表里那条也清了）" : "已删除品类：" + name);
   } catch (err) {
     const st = err && err.status ? "（HTTP " + err.status + "）" : "";
     console.error("删除品类失败", err);
@@ -969,10 +971,11 @@ async function doBatchDelete() {
     const r = await api("/api/groups/delete-rows", "POST", { rows, editor: editorName() });
     state.batchSel.clear();
     if ((r.groups_removed || []).includes(state.selGroup)) state.selGroup = null;
+    if ((r.groups_removed || []).length) toolsStatusZMLM88 = null;   // 整段被删，登记状态也变了
     await loadStateZMLM88({ silent: true });
     renderBatchBarZMLM88();
     toast("已删除 " + (r.rows || []).length + " 行" +
-          (r.groups_removed && r.groups_removed.length ? "（含整段：" + r.groups_removed.join("、") + "）" : ""));
+          (r.groups_removed && r.groups_removed.length ? "（含整段：" + r.groups_removed.join("、") + "，登记表里那些也清了）" : ""));
   } catch (err) {
     const st = err && err.status ? " (HTTP " + err.status + ")" : "";
     const msg = say((err && err.message) || String(err));
@@ -1344,6 +1347,11 @@ async function saveNowZMLM88() {
     hideBanner();
     setChipZMLM88("已保存 " + String(r.saved_at).slice(11), "ok");
     if (r.renamed && r.renamed.length) await afterHexRenameZMLM88(r.renamed);
+    // 品类改名了：后端把登记表里那条也搬了名字，前端的就绪缓存作废重取
+    if (r.tools_renamed && r.tools_renamed.length) {
+      toolsStatusZMLM88 = null;
+      r.tools_renamed.forEach(x => toast(sayf("品类改名「{from}」→「{to}」，烧录程序登记也跟着改了", x), 5000));
+    }
     if (!state.dirty.size) await loadStateZMLM88({ silent: true });   // 重画表格（合并格、行号可能变了）
     if (state.dirty.size) scheduleSaveZMLM88();
   } catch (err) {

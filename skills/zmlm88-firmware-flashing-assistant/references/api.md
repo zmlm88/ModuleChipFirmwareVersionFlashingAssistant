@@ -16,7 +16,7 @@ exactly this set of endpoints — read `app\static\app.js` before changing any o
 
 | Method | Path | Body / query |
 |---|---|---|
-| POST | `/api/save` | `{updates:[{ref:"C12",value:"WS63"}], editor}` — batch write; backs up before saving. When "Chip" or "Firmware file" changes, the file already uploaded on that row is renamed to match and comes back as `renamed:[{row,from,to}]` |
+| POST | `/api/save` | `{updates:[{ref:"C12",value:"WS63"}], editor}` — batch write; backs up before saving. When "Chip" or "Firmware file" changes, the file already uploaded on that row is renamed to match and comes back as `renamed:[{row,from,to}]`. When the category-name cell (first cell in column B) changes, that category's row in `data\tools.db` and its upload folder are renamed with it and come back as `tools_renamed:[{from,to}]` |
 | POST | `/api/insert-row` | `{row}` — insert at that row |
 | POST | `/api/delete-row` | `{row}` — delete a single row |
 | POST | `/api/chip-list` | GET `/api/chip-list?group=` returns the chip candidates for that category (HiSilicon reads BurnTool's ini, Espressif uses a built-in table) |
@@ -30,8 +30,8 @@ exactly this set of endpoints — read `app\static\app.js` before changing any o
 | POST | `/api/groups/add` | Append a category, styled like the last one, including the 3 blank spacer rows |
 | POST | `/api/groups/add-row` | Add one record inside a section |
 | POST | `/api/groups/delete-row` | Delete one record inside a section |
-| POST | `/api/groups/delete` | Delete a whole section |
-| POST | `/api/groups/delete-rows` | Bulk delete (tick several, delete together) |
+| POST | `/api/groups/delete` | Delete a whole section. That category's row in `data\tools.db` is removed as well, together with the uploaded copy under `data\tools\<category>\` (a path outside the tool is left alone); returns `tool_removed:true` when a row went |
+| POST | `/api/groups/delete-rows` | Bulk delete (tick several, delete together); a section emptied by it is deleted whole, and the registrations of the names in `groups_removed` go with it |
 | POST | `/api/groups/reorder` | Move a whole section (header + records + spacers travel together) |
 | POST | `/api/groups/fix-spacers` | Repair the spacer between sections back to 3 rows |
 

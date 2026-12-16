@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.7.0**
+**English** · [中文](README.zh-CN.md) · Version **v1.7.1**
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
@@ -292,9 +292,12 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.7.0** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.7.1** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.7.1** (2026-12-16): deleting a category (whole-section Delete, or a bulk delete that empties a
+  section) now also drops its entry in `data\tools.db` and the uploaded exe copy, so no orphan record is
+  left behind; renaming a category in the sheet moves its registration and copy folder along.
 - **1.7.0** (2026-12-16): a fourth channel, J-Link. Upload JLink.exe and it drives itself from the
   command line - -Device / -If / -Speed set once on a Configure button, the CommanderScript written
   and deleted per run. This one really erases and writes, so Inject asks with the full command line first.

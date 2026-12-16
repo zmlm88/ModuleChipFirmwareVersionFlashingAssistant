@@ -356,8 +356,13 @@ def set_opts(vendor: str, opts: dict, driver: str = "", editor: str = "") -> dic
     return get(vendor, str(hit.get("driver"))) or {}
 
 
-def remove(vendor: str, driver: str = "") -> bool:
-    """取消登记（不删 exe 文件，避免误伤 sdk\\ 下的原装工具）。"""
+def remove(vendor: str, driver: str = "", purge_files: bool = False) -> bool:
+    """取消登记。
+
+    默认不删 exe 文件（避免误伤 sdk\\ 下的原装工具、也别动 Program Files 里的安装）。
+    整个品类从表里删掉时传 purge_files=True：只清 data\\tools\\<品类>\\ 这个上传目录，
+    登记指向别处的（比如 C:\\Program Files\\...）一律不动。
+    """
     vendor = str(vendor or "").strip()
     driver = str(driver or "").strip().lower()
     if not vendor:
@@ -367,9 +372,70 @@ def remove(vendor: str, driver: str = "") -> bool:
     if driver:
         sql += " AND driver=?"
         args.append(driver)
+    hit = False
     try:
         with _conn() as conn:
             cur = conn.execute(sql, args)
-            return cur.rowcount > 0
+            hit = cur.rowcount > 0
     except Exception:
         return False
+    if purge_files and not driver:
+        try:
+            import shutil
+            folder = exe_dir() / safe_name(vendor)
+            folder.resolve().relative_to(exe_dir().resolve())      # 只在 data\tools\ 里面才删
+            if folder.is_dir():
+                shutil.rmtree(folder, ignore_errors=True)
+        except Exception:
+            pass
+    return hit
+
+
+def rename(old: str, new: str, editor: str = "") -> dict:
+    """品类改名：登记表跟着改，上传的 exe 目录也搬过去。
+
+    表里改个品类名是个普通单元格编辑，但登记表是按品类名存的 —— 不跟着改，配置就变成了孤儿
+    （新名字查不到，老名字还占着一行）。这里把路径一起搬，指向 Program Files 那种外部路径的
+    只改名字，不动文件。
+    """
+    old = str(old or "").strip()
+    new = str(new or "").strip()
+    if not old or not new or old.lower() == new.lower():
+        return {}
+    init()
+    with _conn() as conn:
+        row = conn.execute("SELECT * FROM flasher_tool WHERE vendor=? COLLATE NOCASE", (old,)).fetchone()
+        if not row:
+            return {}
+        if conn.execute("SELECT id FROM flasher_tool WHERE vendor=? COLLATE NOCASE", (new,)).fetchone():
+            return {}          # 新名字已经登记过，别覆盖别人的配置
+        exe_path = str(row["exe_path"] or "")
+        old_folder = (exe_dir() / safe_name(old)).resolve()
+        try:
+            p = abs_path(exe_path)
+            inside = p.resolve().is_relative_to(old_folder)
+        except Exception:
+            inside = False
+        new_path = exe_path
+        if inside:
+            new_folder = exe_dir() / safe_name(new)
+            try:
+                if new_folder.exists():
+                    new_folder = exe_dir() / (safe_name(new) + "_" + _now().replace(":", "").replace(" ", "-"))
+                old_folder.rename(new_folder)
+                target = new_folder / p.name
+                try:
+                    new_path = target.resolve().relative_to(ROOT.resolve()).as_posix()
+                except Exception:
+                    new_path = str(target)
+            except Exception:
+                new_path = exe_path
+        now = _now()
+        conn.execute("UPDATE flasher_tool SET vendor=?, exe_path=?, updated_at=? WHERE id=?",
+                     (new, new_path, now, row["id"]))
+        conn.execute("UPDATE flasher_tool_log SET vendor=? WHERE vendor=? COLLATE NOCASE", (new, old))
+        conn.execute("INSERT INTO flasher_tool_log (vendor, driver, old_path, new_path, sha256, at, editor)"
+                     " VALUES (?,?,?,?,?,?,?)",
+                     (new, str(row["driver"]), exe_path, new_path, str(row["sha256"] or ""), now,
+                      str(editor or "") + " (rename)"))
+    return get(new) or {}

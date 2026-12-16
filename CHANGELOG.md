@@ -6,6 +6,21 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.1 (2026-12-16)
+
+Deleting a category, or renaming one, no longer leaves a registry record with no category behind it.
+
+- **Delete takes the registration with it**: a whole-section Delete, or a bulk delete that empties a
+  section, also removes that category's row from `data\tools.db`. The uploaded exe copy under
+  `data\tools\<category>\` goes too; a registration pointing outside the tool (Program Files and the
+  like) only loses the row - the original file is left alone.
+- **Rename follows**: change a category name (the first cell in column B) and save, and the registry
+  row and the upload folder are renamed with it, the relative `exe_path` rewritten, and a `(rename)`
+  line appended to the history log. It refuses to overwrite a name that is already registered.
+- Front end: the delete confirmation spells out that the registry entry goes too; the toast says
+  whether a registration was removed; a rename toasts that the registration moved with it and drops
+  the cached tool status so the next row-pick or Inject looks it up again.
+
 ## 1.7.0 (2026-12-16)
 
 A fourth channel: **J-Link**. Upload `JLink.exe` under Tools and the category is driven from the

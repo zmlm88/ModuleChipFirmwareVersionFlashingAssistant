@@ -52,7 +52,7 @@ if not XLSX.exists():
     if len(others) == 1:
         XLSX = others[0]
 SHEET = os.getenv("ZMLM88_SHEET", "")            # 留空 = 取第一个工作表
-APP_VERSION = "1.7.0"                              # release version - keep in step with the Version line in README
+APP_VERSION = "1.7.1"                              # release version - keep in step with the Version line in README
 PASSWORD = os.getenv("ZMLM88_PASSWORD", "")      # 非空 = 启用 HTTP Basic 认证
 USER_NAME = os.getenv("ZMLM88_USER", "zmlm88")
 BACKUP_KEEP = int(os.getenv("ZMLM88_BACKUP_KEEP", "3"))
@@ -1546,6 +1546,8 @@ async def api_saveZMLM88(request: Request):
         try:
             ws = _pick_sheetZMLM88(wb)
             merges = _mergesZMLM88(ws)
+            # 品类名存在 B 列的首格上；改它等于给品类改名，登记表（data\tools.db）要跟着搬
+            names_before = {g["label_ref"]: g["name"] for g in _parse_groupsZMLM88(ws)}
             # 每一行里「时间」列在第几列：往这些格子里写日期时按真日期存
             time_col_of_row = {}
             chip_col_of_row = {}
@@ -1613,13 +1615,22 @@ async def api_saveZMLM88(request: Request):
 
             _backup_onceZMLM88()
             _save_wbZMLM88(wb)
+            # 品类改名了就把登记表里的名字和 exe 目录一起搬，别让配置变成查不到的孤儿
+            tools_renamed = []
+            try:
+                for g in _parse_groupsZMLM88(ws):
+                    old = names_before.get(g["label_ref"])
+                    if old and old != g["name"] and toolsdb.rename(old, g["name"], editor=editor):
+                        tools_renamed.append({"from": old, "to": g["name"]})
+            except Exception:
+                tools_renamed = []
             saved_at = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             meta = _bump_metaZMLM88(editor, saved_at)
             _auditZMLM88({"time": saved_at, "editor": editor, "count": len(applied),
-                    "cells": applied[:60], "renamed": renamed,
+                    "cells": applied[:60], "renamed": renamed, "tools_renamed": tools_renamed,
                     "ip": request.client.host if request.client else None})
             return {"ok": True, "revision": meta["revision"], "saved_at": saved_at,
-                    "count": len(applied), "renamed": renamed}
+                    "count": len(applied), "renamed": renamed, "tools_renamed": tools_renamed}
         finally:
             try:
                 wb.close()
@@ -2117,8 +2128,15 @@ async def api_group_deleteZMLM88(request: Request):
             meta = _bump_metaZMLM88(editor, saved_at)
             _auditZMLM88({"time": saved_at, "editor": editor, "action": "group_delete",
                     "group": name, "header_row": g["header_row"], "last_row": g["last_row"]})
+            # 品类没了，登记表里那一行也该没了 —— 否则 data\tools.db 里留一条查不到的孤儿记录，
+            # 下次新加同名品类还会莫名其妙带着上次的配置。上传的副本一并清掉，外部路径不动。
+            gone = False
+            try:
+                gone = toolsdb.remove(name, purge_files=True)
+            except Exception:
+                gone = False
             return {"ok": True, "group": name, "revision": meta["revision"], "saved_at": saved_at,
-                    "groups": _parse_groupsZMLM88(ws)}
+                    "tool_removed": gone, "groups": _parse_groupsZMLM88(ws)}
         finally:
             try:
                 wb.close()
@@ -2173,6 +2191,12 @@ async def api_group_delete_rowsZMLM88(request: Request):
             meta = _bump_metaZMLM88(editor, saved_at)
             _auditZMLM88({"time": saved_at, "editor": editor, "action": "group_delete_rows",
                     "rows": removed, "groups_removed": killed})
+            # 整段被删空的品类，登记表里那行也一并清掉（跟「删品类」一个口径）
+            for name in killed:
+                try:
+                    toolsdb.remove(name, purge_files=True)
+                except Exception:
+                    pass
             return {"ok": True, "rows": removed, "groups_removed": killed,
                     "revision": meta["revision"], "saved_at": saved_at,
                     "groups": _parse_groupsZMLM88(ws)}
