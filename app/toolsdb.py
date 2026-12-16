@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -45,8 +46,22 @@ from pathlib import Path
 
 from .env import ROOT
 
-# 通道类型：前三家是已经调通的自动化驱动，其余一律 generic（只认「带固件路径启动」）
-DRIVERS = ("esp", "hs", "stm32", "generic")
+# 通道类型：esp/hs/stm32 是厂商自己的 GUI 自动化；jlink 是命令行（JLink.exe + 临时 CommanderScript）；
+# 其余一律 generic（只认「带固件路径启动」）
+DRIVERS = ("esp", "hs", "stm32", "jlink", "generic")
+
+# J-Link 的烧录参数：网页上「配置」按钮改的就是这几个，存进 flasher_tool.opts（JSON）
+#   device  对应 -Device，必填（如 PY32F030x4）
+#   usb / interface / speed / autoconnect / nogui / exitonerror 对应同名开关
+JLINK_DEFAULTS = {
+    "device": "",
+    "usb": "0",
+    "interface": "SWD",
+    "speed": "auto",
+    "autoconnect": 1,
+    "nogui": 1,
+    "exitonerror": 1,
+}
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS flasher_tool (
@@ -60,6 +75,7 @@ CREATE TABLE IF NOT EXISTS flasher_tool (
   size_bytes   INTEGER NOT NULL DEFAULT 0,
   enabled      INTEGER NOT NULL DEFAULT 1,
   updated_at   TEXT    NOT NULL,
+  opts         TEXT    NOT NULL DEFAULT '{}',
   UNIQUE(vendor, driver)
 );
 CREATE TABLE IF NOT EXISTS flasher_tool_log (
@@ -103,6 +119,13 @@ def init() -> None:
     """建库建表。导入本模块不会自动建，交给调用方（app.main 启动时）显式调一次。"""
     with _conn() as conn:
         conn.executescript(_SCHEMA)
+        # 老库没有 opts 列（1.6.x 建的）时补上，别让升级后第一次写配置就报 no such column
+        try:
+            cols = [r[1] for r in conn.execute("PRAGMA table_info(flasher_tool)")]
+            if "opts" not in cols:
+                conn.execute("ALTER TABLE flasher_tool ADD COLUMN opts TEXT NOT NULL DEFAULT '{}'")
+        except Exception:
+            pass
         try:
             conn.execute("PRAGMA journal_mode=WAL")
         except Exception:
@@ -121,13 +144,19 @@ def safe_name(s: str, fallback: str = "tool") -> str:
     return v[:64] or fallback
 
 
-def guess_driver(vendor: str = "", chip: str = "") -> str:
-    """按品类名/芯片名猜通道：只用来给个默认值，网页上可以改。
+def guess_driver(vendor: str = "", chip: str = "", filename: str = "") -> str:
+    """按文件名/品类名/芯片名猜通道：只用来给个默认值，网页上可以改。
 
-    跟 espflash.is_esp / hisilicon.is_hs / stm32prog.is_stm32 的判定口径一致，
+    **文件名优先**：传上来的是 JLink.exe，那这个品类就该走命令行 J-Link 通道，
+    跟品类叫不叫 XuanYuan 没关系（J-Link 是通用 SWD 调试器，什么芯片都能烧）。
+    其余按品类/芯片判，口径跟 espflash.is_esp / hisilicon.is_hs / stm32prog.is_stm32 一致，
     但不 import 那几个模块（它们反过来要 import 本模块）。
     """
+    if re.search(r"j[-_ ]?link(arm)?(\.exe)?$|jlink", str(filename or ""), re.I):
+        return "jlink"
     v = f"{vendor or ''} {chip or ''}"
+    if re.search(r"j[-_ ]?link", v, re.I):
+        return "jlink"
     if re.search(r"乐鑫|espressif|(^|[^a-z])esp", v, re.I):
         return "esp"
     if re.search(r"海思|hisilicon|(^|[^a-z])ws\d|(^|[^a-z])hi\d", v, re.I):
@@ -147,6 +176,7 @@ def _row_to_dict(row: sqlite3.Row) -> dict:
     d = dict(row)
     p = abs_path(d.get("exe_path") or "")
     d["abs_path"] = str(p)
+    d["opts"] = parse_opts(d.get("driver") or "", d.pop("opts", ""))
     try:
         d["exists"] = p.is_file()
         d["size_now"] = p.stat().st_size if p.is_file() else 0
@@ -155,6 +185,21 @@ def _row_to_dict(row: sqlite3.Row) -> dict:
         d["size_now"] = 0
     d["enabled"] = bool(d.get("enabled"))
     return d
+
+
+def parse_opts(driver: str, raw) -> dict:
+    """把库里的 opts（JSON 文本）跟默认值合并；坏 JSON 就当没配，别把整条记录弄丢。"""
+    base = dict(JLINK_DEFAULTS) if str(driver or "").lower() == "jlink" else {}
+    if isinstance(raw, dict):
+        base.update(raw)
+        return base
+    try:
+        got = json.loads(raw or "{}")
+        if isinstance(got, dict):
+            base.update(got)
+    except Exception:
+        pass
+    return base
 
 
 # ------------------------------------------------------------------ 查询
@@ -211,7 +256,7 @@ def register_path(vendor: str, exe_path: str, driver: str = "", source: str = "m
     path_s = str(exe_path or "").strip()
     if not path_s:
         raise ValueError("缺少 exe 路径")
-    driver = (driver or guess_driver(vendor)).strip().lower()
+    driver = (driver or guess_driver(vendor, filename=path_s)).strip().lower()
     if driver not in DRIVERS:
         raise ValueError(f"不认识的通道类型：{driver}（只能是 {'/'.join(DRIVERS)}）")
     p = abs_path(path_s)
@@ -230,7 +275,7 @@ def save_exe(vendor: str, filename: str, raw: bytes, driver: str = "", editor: s
         raise ValueError(f"只能传可执行文件（.exe/.bat/.cmd/.com），这个是：{Path(name).suffix or '（无后缀）'}")
     if not raw:
         raise ValueError("文件是空的")
-    driver = (driver or guess_driver(vendor)).strip().lower()
+    driver = (driver or guess_driver(vendor, filename=name)).strip().lower()
     if driver not in DRIVERS:
         raise ValueError(f"不认识的通道类型：{driver}（只能是 {'/'.join(DRIVERS)}）")
     target = exe_dir() / safe_name(vendor) / name
@@ -274,6 +319,41 @@ def _write(vendor: str, driver: str, target: Path, source: str, editor: str) -> 
             " VALUES (?,?,?,?,?,?,?)",
             (vendor, driver, old_path, rel, sha, now, str(editor or "")))
     return get(vendor, driver) or {}
+
+
+def set_opts(vendor: str, opts: dict, driver: str = "", editor: str = "") -> dict:
+    """存这个品类的运行参数（目前只有 J-Link 用：-Device / -If / -Speed …）。
+
+    只存参数，不动 exe 路径；登记的通道不是 jlink 就拒绝 —— 参数是通道私有的，别混着写。
+    """
+    vendor = str(vendor or "").strip()
+    if not vendor:
+        raise ValueError("缺少品类名")
+    hit = get(vendor, driver)
+    if not hit:
+        raise ValueError("这个品类还没登记烧录程序，先传 exe 再配参数")
+    drv = str(hit.get("driver") or "")
+    if drv != "jlink":
+        raise ValueError(f"只有 J-Link 通道需要这些参数，当前通道是 {drv}")
+    clean = dict(JLINK_DEFAULTS)
+    for k in clean:
+        if k in (opts or {}):
+            clean[k] = opts[k]
+    clean["device"] = str(clean.get("device") or "").strip()
+    clean["usb"] = str(clean.get("usb") or "0").strip() or "0"
+    clean["interface"] = str(clean.get("interface") or "SWD").strip() or "SWD"
+    clean["speed"] = str(clean.get("speed") or "auto").strip() or "auto"
+    for k in ("autoconnect", "nogui", "exitonerror"):
+        clean[k] = 1 if clean.get(k) in (1, "1", True, "true", "on") else 0
+    now = _now()
+    with _conn() as conn:
+        conn.execute("UPDATE flasher_tool SET opts=?, updated_at=? WHERE vendor=? COLLATE NOCASE AND driver=?",
+                     (json.dumps(clean, ensure_ascii=False), now, vendor, str(hit.get("driver"))))
+        conn.execute("INSERT INTO flasher_tool_log (vendor, driver, old_path, new_path, sha256, at, editor)"
+                     " VALUES (?,?,?,?,?,?,?)",
+                     (vendor, str(hit.get("driver")), str(hit.get("exe_path") or ""),
+                      "opts:" + json.dumps(clean, ensure_ascii=False), "", now, str(editor or "")))
+    return get(vendor, str(hit.get("driver"))) or {}
 
 
 def remove(vendor: str, driver: str = "") -> bool:

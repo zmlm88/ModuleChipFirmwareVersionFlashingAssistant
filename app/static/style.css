@@ -442,6 +442,50 @@ textarea.cellinput {
   white-space: pre-wrap;
 }
 #toolsList .path { color: var(--muted); font-size: 11px; word-break: break-all; }
+/* J-Link 参数：-Device / -USB / -If / -Speed + 三个开关 */
+.jlink-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 10px;
+  align-items: end;
+}
+.jlink-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.jlink-grid input[type="text"], .jlink-grid input:not([type]), .jlink-grid select {
+  font-size: 12px;
+  padding: 4px 6px;
+  border: 1px solid #dfe3ea;
+  border-radius: 5px;
+  color: inherit;
+}
+.jlink-grid input:focus, .jlink-grid select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47, 107, 255, .12);
+}
+.jlink-grid label.chk {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 5px;
+  color: inherit;
+  font-size: 12px;
+}
+.jlink-preview {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f7f9fc;
+  border: 1px solid #eaeef5;
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+.jlink-preview .path { color: #39445c; font-size: 11px; word-break: break-all; margin: 3px 0; }
 
 .toast {
   position: fixed;

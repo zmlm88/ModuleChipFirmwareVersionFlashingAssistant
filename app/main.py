@@ -52,7 +52,7 @@ if not XLSX.exists():
     if len(others) == 1:
         XLSX = others[0]
 SHEET = os.getenv("ZMLM88_SHEET", "")            # 留空 = 取第一个工作表
-APP_VERSION = "1.6.2"                              # release version - keep in step with the Version line in README
+APP_VERSION = "1.7.0"                              # release version - keep in step with the Version line in README
 PASSWORD = os.getenv("ZMLM88_PASSWORD", "")      # 非空 = 启用 HTTP Basic 认证
 USER_NAME = os.getenv("ZMLM88_USER", "zmlm88")
 BACKUP_KEEP = int(os.getenv("ZMLM88_BACKUP_KEEP", "3"))
@@ -1745,14 +1745,17 @@ def _toolStatusZMLM88(vendor: str = "") -> dict:
 
     ready 为真有两种情况：登记过而且文件还在；或者内置通道（esp / hs / stm32）自己找得到工具。
     登记的通道是 generic 时只认「登记过且文件在」—— 这类通道只负责带着固件路径启动程序。
+    jlink 另外多一道：文件在还不够，-Device（芯片型号）也填了才算就绪，否则 J-Link 选不了
+    flash 算法，点了也是白跑。
     """
     vendor = str(vendor or "").strip()
     hit = toolsdb.get(vendor) if vendor else None
     driver = str((hit or {}).get("driver") or toolsdb.guess_driver(vendor))
+    opts = dict((hit or {}).get("opts") or {})
     out = {
         "vendor": vendor,
         "driver": driver,
-        "automation": driver in ("esp", "hs", "stm32"),
+        "automation": driver in ("esp", "hs", "stm32", "jlink"),
         "registered": bool(hit),
         "exists": bool(hit and hit.get("exists")),
         "path": str((hit or {}).get("abs_path") or ""),
@@ -1760,11 +1763,26 @@ def _toolStatusZMLM88(vendor: str = "") -> dict:
         "builtin": False,
         "default_path": "",
         "ready": False,
+        "opts": opts,
+        "configured": True,
     }
+    if driver == "jlink":
+        out["configured"] = bool(str(opts.get("device") or "").strip())
     if out["exists"]:
-        out["ready"] = True
+        # J-Link 那种「文件在但参数没填」的情况不算就绪
+        out["ready"] = bool(out["configured"])
         return out
     if not out["automation"]:
+        return out
+    if driver == "jlink":
+        try:
+            from . import jlink
+            p = jlink.exe_path()
+            out["builtin"] = p.is_file()
+            out["default_path"] = str(p)
+            out["ready"] = bool(out["builtin"] and out["configured"])
+        except Exception:
+            pass
         return out
     try:
         if driver == "esp":
@@ -1855,6 +1873,48 @@ async def api_tools_registerZMLM88(request: Request):
                   "sha256": item.get("sha256"), "editor": body.get("editor") or None,
                   "ip": request.client.host if request.client else None})
     return {"ok": True, "tool": item}
+
+
+@app.get("/api/tools/options")
+def api_tools_optionsZMLM88(vendor: str = "", driver: str = ""):
+    """某个品类的运行参数（目前只有 J-Link 用：-Device / -USB / -If / -Speed / 三个开关）。
+
+    网页「烧录程序」里那条 jlink 记录上的「配置」按钮就是这个接口：
+    返回当前值 + 默认值 + 会真正执行的那条命令行，填完再 POST 回来。
+    """
+    vendor = str(vendor or "").strip()
+    hit = toolsdb.get(vendor, driver) if vendor else None
+    drv = str((hit or {}).get("driver") or driver or toolsdb.guess_driver(vendor))
+    opts = dict(toolsdb.parse_opts(drv, (hit or {}).get("opts")))
+    preview = ""
+    if drv == "jlink":
+        try:
+            from . import jlink
+            preview = jlink.describe(opts)
+        except Exception:
+            preview = ""
+    return {"ok": True, "vendor": vendor, "driver": drv, "registered": bool(hit),
+            "exe_path": str((hit or {}).get("exe_path") or ""),
+            "opts": opts, "defaults": dict(toolsdb.JLINK_DEFAULTS),
+            "configured": bool(str(opts.get("device") or "").strip()) or drv != "jlink",
+            "interfaces": ["SWD", "JTAG", "FINE", "ICSP", "SPI"],
+            "preview": preview}
+
+
+@app.post("/api/tools/options")
+async def api_tools_options_saveZMLM88(request: Request):
+    """保存参数：{"vendor": "XuanYuan", "opts": {"device": "PY32F030x4", "usb": "0", ...}}"""
+    body = await request.json()
+    vendor = str(body.get("vendor") or "").strip()
+    try:
+        item = toolsdb.set_opts(vendor, body.get("opts") or {}, driver=str(body.get("driver") or ""),
+                                editor=str(body.get("editor") or ""))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    _auditZMLM88({"action": "tools_options", "vendor": vendor, "driver": item.get("driver"),
+                  "opts": item.get("opts"), "editor": body.get("editor") or None,
+                  "ip": request.client.host if request.client else None})
+    return {"ok": True, "tool": item, "status": _toolStatusZMLM88(vendor)}
 
 
 @app.delete("/api/tools")

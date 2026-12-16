@@ -14,6 +14,7 @@
     乐鑫 ESP32 / ESP8266   → app.espflash    (Flash Download Tool)
     华为海思               → app.hisilicon   (BurnTool)
     STM32                  → app.stcubeprog  (STM32CubeProgrammer)
+    J-Link（JLink.exe）     → app.jlink       (命令行 + 现生成的 CommanderScript，真写入)
     其它芯片               → 先查本地登记表（data\tools.db）有没有它的 exe，再给对应的话术
 
 工具路径不再只靠代码里的默认值：网页「烧录程序」登记过的 exe 优先，其次环境变量，
@@ -169,6 +170,22 @@ def runZMLM88(job: dict) -> dict:
                             f"在网页「烧录程序」里重新传一次。",
                             f"The tool registered for \"{vendor}\" is gone: {hit.get('exe_path')}\n"
                             f"Upload it again under Tools in the web UI.")}
+
+    # J-Link：命令行通道，登记的就是 JLink.exe（网页上传时按文件名自动认出来的）
+    if hit and str(hit.get("driver") or "") == "jlink":
+        from . import jlink
+        if not job.get("file"):
+            return {"status": "failed", "elapsed": 0.0, "tail": "",
+                    "message": M(job,
+                                "这一行还没上传烧录文件（「附件」列），先在网页上传再点注入",
+                                "No firmware file for this row — upload one in the File column, then press Inject")}
+        try:
+            jl_file = resolve_hexZMLM88(job, HEX_DIR)
+        except Exception as exc:
+            return {"status": "failed", "elapsed": 0.0, "message": str(exc), "tail": ""}
+        log(f"任务 {job.get('id') or '-'}：J-Link / {hit.get('display_name') or 'JLink.exe'} / {mode}")
+        return jlink.runZMLM88(job, jl_file, hit.get("opts") or {},
+                               timeout=int(os.getenv("ZMLM88_JLINK_TIMEOUT", "120")))
     if hit:
         name = Path(str(hit.get("exe_path") or "")).name
         return {"status": "failed", "elapsed": 0.0, "tail": "",

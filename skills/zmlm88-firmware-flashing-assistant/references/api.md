@@ -50,14 +50,22 @@ Paths only — the sheet stays the record store. Lookup order at injection time 
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/api/tools` | Registry dump: `db`, `dir`, `drivers` (`esp`/`hs`/`stm32`/`generic`) and `tools[]` with `vendor`, `driver`, `exe_path`, `sha256`, `size_now`, `exists`, `updated_at` |
-| GET | `/api/tools/status?vendor=` | "Can this category start a tool right now?" One vendor, or every sheet category plus every registered vendor when `vendor` is omitted. Each entry has `registered`, `exists`, `ready`, `builtin` (bundled channel found its own exe), `path`, `default_path`, `driver`, `automation`. The web UI calls this when a row is selected and before pressing Inject |
-| POST | `/api/tools?vendor=&driver=&name=&editor=` | Body is the exe bytes (no multipart). Stored as `data\tools\<vendor>\<name>`; `.exe`/`.bat`/`.cmd`/`.com` only, 512 MB cap |
+| GET | `/api/tools` | Registry dump: `db`, `dir`, `drivers` (`esp`/`hs`/`stm32`/`jlink`/`generic`) and `tools[]` with `vendor`, `driver`, `exe_path`, `sha256`, `size_now`, `exists`, `updated_at`, `opts` |
+| GET | `/api/tools/status?vendor=` | "Can this category start a tool right now?" One vendor, or every sheet category plus every registered vendor when `vendor` is omitted. Each entry has `registered`, `exists`, `ready`, `builtin` (bundled channel found its own exe), `path`, `default_path`, `driver`, `automation`, `opts`, `configured`. The web UI calls this when a row is selected and before pressing Inject |
+| POST | `/api/tools?vendor=&driver=&name=&editor=` | Body is the exe bytes (no multipart). Stored as `data\tools\<vendor>\<name>`; `.exe`/`.bat`/`.cmd`/`.com` only, 512 MB cap. Driver is guessed from the file name first, so `JLink.exe` lands on the `jlink` channel |
 | POST | `/api/tools/register` | `{vendor, driver, exe_path, editor}` — point at an exe already on disk, no copy |
+| GET | `/api/tools/options?vendor=` | Run options for that category: `opts`, `defaults`, `interfaces`, `configured`, `preview` (the command line that would be executed). Only the `jlink` channel has options today |
+| POST | `/api/tools/options` | `{vendor, opts:{device, usb, interface, speed, autoconnect, nogui, exitonerror}, editor}` — saves them into `flasher_tool.opts` and returns the refreshed `status`. `device` is the J-Link `-Device` and must not be empty for the category to be ready |
 | DELETE | `/api/tools?vendor=&driver=&editor=` | Drop the registry entry only; the file is left alone |
 
 Registering a category with driver `generic` only launches the exe with the firmware path; it does
 not tick files or press buttons the way the three built-in channels do.
+
+The `jlink` channel is the one that runs to completion: it builds a temporary CommanderScript
+(`r` / `h` / `loadfile "<firmware>"` / `r` / `g` / `q`), calls
+`JLink.exe -Device … -USB … -If … -Speed … -AutoConnect 1 -NoGui 1 -ExitOnError 1 -CommanderScript <temp>`
+and deletes the script afterwards. Timeout is `ZMLM88_JLINK_TIMEOUT` (default 120s); the exe is
+resolved as registry → `ZMLM88_JLINK_EXE` → `sdk\JLink\JLink.exe` → `C:\Program Files\SEGGER\JLink\JLink.exe`.
 
 ## Firmware files (`data\firmware\`)
 

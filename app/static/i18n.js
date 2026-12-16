@@ -68,6 +68,36 @@
     "乐鑫 esp": "Espressif esp",
     "海思 hs": "HiSilicon hs",
     "通用 generic": "generic",
+
+    /* J-Link 命令行通道（JLink.exe + 现生成的 CommanderScript） */
+    "J-Link（命令行）": "J-Link (CLI)",
+    "J-Link 配置": "J-Link settings",
+    "配置": "Configure",
+    "取消": "Cancel",
+    "未填": "not set",
+    "芯片型号 -Device": "Chip model -Device",
+    "USB 序号 -USB": "USB index -USB",
+    "接口 -If": "Interface -If",
+    "速率 -Speed": "Speed -Speed",
+    "会执行的命令": "Command it will run",
+    "给这个品类的 J-Link 注入填参数。芯片型号必填（-Device），不填就不算就绪，注入会先弹回这里。":
+      "J-Link settings for this category. -Device is required: without it the category is not ready and Inject bounces back here.",
+    "给「{vendor}」的 J-Link 注入填参数。芯片型号必填（-Device），不填就不算就绪，注入会先弹回这里。":
+      "J-Link settings for \"{vendor}\". -Device is required: without it the category is not ready and Inject bounces back here.",
+    "读不到 J-Link 参数：": "Cannot read the J-Link settings: ",
+    "保存失败：": "Save failed: ",
+    "先填芯片型号（-Device），比如 PY32F030x4 —— 不知道型号 J-Link 选不了 flash 算法":
+      "Fill in the chip model (-Device) first, e.g. PY32F030x4 - without it J-Link cannot pick a flash algorithm",
+    "已保存「{vendor}」的 J-Link 参数：-Device {dev}":
+      "Saved the J-Link settings for \"{vendor}\": -Device {dev}",
+    "「{vendor}」用的是 J-Link 命令行，还差芯片型号（-Device）：填好再点「注入到编程器」。":
+      "\"{vendor}\" runs J-Link from the command line and still needs the chip model (-Device): fill it in, then press Inject again.",
+    "这是 J-Link 命令行通道：接着填芯片型号（-Device）等参数，填好才能注入":
+      "That is the J-Link CLI channel: now fill in the chip model (-Device) and the other options - it can only inject once they are set",
+    "「{vendor}」走 J-Link 命令行，这一下会真的写进芯片（不是只填参数）：\n\nJLink.exe -Device {dev} -USB {usb} -If {if} -Speed {speed} {flags}\n固件 {file}\n\n继续？":
+      "\"{vendor}\" runs J-Link from the command line; this really writes to the chip (it is not just filling in parameters):\n\nJLink.exe -Device {dev} -USB {usb} -If {if} -Speed {speed} {flags}\nFirmware {file}\n\nContinue?",
+    "（J-Link 命令行：会真的擦写、复位并运行，不是只填参数）":
+      "(J-Link CLI: it really erases, writes, resets and runs - not just filling in parameters)",
     "取消失败：": "Could not unregister: ",
     "先选一个品类；表里还没有品类就在表尾「新增品类」":
       "Pick a category first - if the sheet has none yet, add one via New category",

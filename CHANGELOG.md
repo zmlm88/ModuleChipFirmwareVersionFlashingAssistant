@@ -6,6 +6,27 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.0 (2026-12-16)
+
+A fourth channel: **J-Link**. Upload `JLink.exe` under Tools and the category is driven from the
+command line instead of a GUI. The channel is picked from the file name, so it works for any chip -
+the point of a J-Link is that it is not tied to one family.
+
+- **Configure button** on the J-Link row in Tools: chip model (`-Device`, required), USB index
+  (`-USB`), interface (`-If`), speed (`-Speed`) and the three switches (`-AutoConnect` / `-NoGui` /
+  `-ExitOnError`), plus a live preview of the command line. Stored in `data\tools.db` as
+  `flasher_tool.opts`; the exe path is still the only thing the row is about.
+- **The CommanderScript is generated per run**: `r` / `h` / `loadfile "<firmware>"` / `r` / `g` / `q`,
+  written to a temp file, used, deleted. No `.jlink` file to keep around.
+- **`-Device` is required**: without it the category is not `ready` (J-Link cannot pick a flash
+  algorithm), so selecting the row or pressing Inject opens this config page instead of starting
+  anything. Compared with 1.6.2, this is the one path that has a second gate.
+- **This channel really writes.** The other three only pre-fill a window and leave START to you;
+  J-Link runs to completion in one call, so Inject first shows the full command line and asks.
+- New `GET/POST /api/tools/options` for those settings; `GET /api/tools/status` gains `opts` and
+  `configured`. `data\tools.db` gains an `opts` column - old databases are migrated in place on
+  startup, so nothing to do when upgrading.
+
 ## 1.6.2 (2026-12-16)
 
 The Tools panel now opens on every attempt, not once per page load. v1.6.1 suppressed repeat pops

@@ -1792,12 +1792,27 @@ async function wakeFlasherZMLM88() {
   if (rowHex) state.flash.rowHex[row] = rowHex;
   const isEsp = /乐鑫/i.test(info.group || "") || /^ESP/i.test(String(info.mcu || ""));
   const isHs = /海思/i.test(info.group || "");
-  if ((isEsp || isHs) && !rowHex) {
+  const toolSt = await toolStatusOfZMLM88(vendorName);
+  const isJlink = !!(toolSt && toolSt.driver === "jlink");
+  if ((isEsp || isHs || isJlink) && !rowHex) {
     flashBarShow("这一行还没有烧录文件",
       "第 " + row + " 行　芯片 " + info.mcu + "\n" +
       "先点「附件」列的 ＋ 把烧录文件传上来（会按「芯片 + 烧录文件 + 时间」改名），再点「注入到编程器」。",
       "err");
     return;
+  }
+  // J-Link 是命令行，点下去就是真烧，跟另外三条「只填参数等人点开始」的通道不是一回事，
+  // 烧之前把命令亮出来确认一次，别让人以为只是开了个窗口。
+  if (isJlink) {
+    const o = (toolSt && toolSt.opts) || {};
+    const flags = [o.autoconnect ? "-AutoConnect 1" : "", o.nogui ? "-NoGui 1" : "",
+                   o.exitonerror ? "-ExitOnError 1" : ""].filter(Boolean).join(" ");
+    if (!confirm(sayf("「{vendor}」走 J-Link 命令行，这一下会真的写进芯片（不是只填参数）：\n\n" +
+                      "JLink.exe -Device {dev} -USB {usb} -If {if} -Speed {speed} {flags}\n" +
+                      "固件 {file}\n\n继续？",
+                      { vendor: vendorName, dev: o.device || "（未填）", usb: o.usb || "0",
+                        if: o.interface || "SWD", speed: o.speed || "auto", flags: flags,
+                        file: (rowHex || "").replace(/^hex\//, "") }))) return;
   }
   flashBarShow("正在唤出烧录软件…",
     "第 " + row + " 行　芯片 " + info.mcu + "　" + (imageNo === null ? "" : "镜像号 " + imageNo + "　") +
@@ -1807,10 +1822,11 @@ async function wakeFlasherZMLM88() {
             : "烧录文件 未上传附件\n") +
     (isEsp ? "（会打开乐鑫烧录工具：按这一行的芯片选好，把烧录文件填进第一个下载行并勾上，不点 START）"
            : isHs ? "（会打开华为海思 BurnTool：按这一行的芯片选好，把烧录文件加进文件列表，不点 Start burn）"
-                  : "（这一步只打开软件填配置，不写编程器）"), "");
+                  : isJlink ? "（J-Link 命令行：会真的擦写、复位并运行，不是只填参数）"
+                            : "（这一步只打开软件填配置，不写编程器）"), "");
   try {
     const payload = {
-      mode: "prepare",
+      mode: isJlink ? "inject" : "prepare",
       editor: editorName(),
       lang: (typeof window.zmlm88GetLang === "function" && window.zmlm88GetLang() === "en") ? "en" : "zh",
       row,
@@ -1963,7 +1979,8 @@ async function openHistory() {
 /* 表里的品类对应哪个本地 exe。库在前端看来只是一张清单：data\tools.db 里存路径 + sha256，
    注入时后端按「本表登记 → 环境变量 → sdk\ 默认路径」去找工具。
    注意：登记的是「会被启动的本地程序」，只在本机用，别把 9494 端到口开到外网。 */
-const DRIVER_CN = { esp: "乐鑫 esp", hs: "海思 hs", stm32: "STM32", generic: "通用 generic" };
+const DRIVER_CN = { esp: "乐鑫 esp", hs: "海思 hs", stm32: "STM32",
+                    jlink: "J-Link（命令行）", generic: "通用 generic" };
 
 /* 每个品类的烧录程序就绪状态（后端 /api/tools/status 给），本页缓存一份：
    选行、点注入都要用，没必要每次都问一遍。上传/取消登记后置空重取。 */
@@ -1998,6 +2015,15 @@ async function ensureToolZMLM88(vendor) {
   if (!name) return true;
   const st = await toolStatusOfZMLM88(name);
   if (st && st.ready) return true;
+  // J-Link：exe 传了但 -Device 还没填，缺的不是文件而是参数，直接把参数页弹出来
+  if (st && st.driver === "jlink" && st.exists && !st.configured) {
+    const jm = $("#jlinkModal");
+    if (jm && !jm.hidden && jlinkVendorZMLM88 === name) return false;
+    toast(sayf("「{vendor}」用的是 J-Link 命令行，还差芯片型号（-Device）：填好再点「注入到编程器」。",
+               { vendor: name }), 7000);
+    await openJlink(name);
+    return false;
+  }
   const modal = $("#toolsModal");
   const sel = $("#toolVendorSel");
   if (modal && !modal.hidden && sel && sel.value === name) return false;   // 已经开着同一条，别闪
@@ -2052,14 +2078,21 @@ async function renderToolsZMLM88() {
     box.innerHTML = items.map(t => {
       const size = t.size_now ? "　" + Math.round(t.size_now / 1024) + " KB" : "";
       const sha = t.sha256 ? "　sha256 " + escapeHtmlZMLM88(t.sha256.slice(0, 16)) + "…" : "";
+      // J-Link 是命令行通道，光有 exe 不够，还得有 -Device 这些参数 —— 给它一个「配置」按钮
+      const isJl = t.driver === "jlink";
+      const dev = isJl ? "　-Device " + escapeHtmlZMLM88(((t.opts || {}).device) || say("未填"))
+                          + "　-If " + escapeHtmlZMLM88(((t.opts || {}).interface) || "SWD")
+                          + "　-Speed " + escapeHtmlZMLM88(((t.opts || {}).speed) || "auto") : "";
+      const key = escapeHtmlZMLM88(t.vendor) + "|" + escapeHtmlZMLM88(t.driver);
       return '<div class="history-item"><div>' +
         "<div><b>" + escapeHtmlZMLM88(t.vendor) + "</b>　" +
         escapeHtmlZMLM88(say(DRIVER_CN[t.driver] || t.driver)) + "</div>" +
         '<div class="path" data-no-i18n>' + escapeHtmlZMLM88(t.exe_path) + "</div>" +
         '<div class="meta">' + escapeHtmlZMLM88(say(t.exists ? "文件在" : "文件不在了")) + size + sha +
-        "　" + escapeHtmlZMLM88(t.updated_at || "") + "</div></div>" +
-        '<button class="mini danger" data-tool-del="' +
-        escapeHtmlZMLM88(t.vendor) + "|" + escapeHtmlZMLM88(t.driver) + '">' +
+        dev + "　" + escapeHtmlZMLM88(t.updated_at || "") + "</div></div>" +
+        (isJl ? '<button class="mini" data-tool-cfg="' + key + '">' +
+                escapeHtmlZMLM88(say("配置")) + "</button>" : "") +
+        '<button class="mini danger" data-tool-del="' + key + '">' +
         escapeHtmlZMLM88(say("取消登记")) + "</button></div>";
     }).join("");
   } catch (err) {
@@ -2083,13 +2116,110 @@ async function uploadToolZMLM88(file) {
     let data = {};
     try { data = JSON.parse(text); } catch (e) { data = { detail: text.slice(0, 200) }; }
     if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
+    const drv = String(((data.tool || {}).driver) || "");
     toast(sayf("已登记「{vendor}」的烧录程序", { vendor }));
     toolsStatusZMLM88 = null;                    // 状态变了，缓存作废
     const hint = $("#toolsHint");
     if (hint) { hint.textContent = ""; hint.hidden = true; }
     await renderToolsZMLM88();
+    // 传的是 JLink.exe：光有 exe 烧不了，接着把 -Device 这些参数问清楚
+    if (drv === "jlink") {
+      toast(say("这是 J-Link 命令行通道：接着填芯片型号（-Device）等参数，填好才能注入"), 6000);
+      await openJlink(vendor);
+    }
   } catch (err) {
     toast(say("上传失败：") + (err.message || err), 6000);
+  }
+}
+
+/* ------------------------------------------------------------ J-Link 参数
+
+   JLink.exe 是命令行的，注入时由后端拼成一次调用：
+       JLink.exe -Device <型号> -USB <n> -If <SWD> -Speed <auto> -AutoConnect 1 -NoGui 1 \
+                 -ExitOnError 1 -CommanderScript <临时脚本>
+   临时脚本内容固定是  r / h / loadfile "<固件>" / r / g / q，由后端按固件路径现写、跑完就删，
+   人不用准备 .jlink 文件。这个弹窗改的就是上面那几个参数，存在 data\tools.db 的 opts 里。 */
+
+let jlinkVendorZMLM88 = "";
+
+function jlinkOptsFromForm() {
+  const val = id => ((($(id) || {}).value) || "").trim();
+  const chk = id => !!($(id) || {}).checked;
+  return {
+    device: val("#jlinkDevice"),
+    usb: val("#jlinkUsb") || "0",
+    interface: val("#jlinkIf") || "SWD",
+    speed: val("#jlinkSpeed") || "auto",
+    autoconnect: chk("#jlinkAutoConnect") ? 1 : 0,
+    nogui: chk("#jlinkNoGui") ? 1 : 0,
+    exitonerror: chk("#jlinkExitOnError") ? 1 : 0,
+  };
+}
+
+/* 预览：跟前端无关，纯文本拼一遍，让人看清到底会执行什么 */
+function renderJlinkPreview() {
+  const o = jlinkOptsFromForm();
+  const flags = [o.autoconnect ? "-AutoConnect 1" : "", o.nogui ? "-NoGui 1" : "",
+                 o.exitonerror ? "-ExitOnError 1" : ""].filter(Boolean).join(" ");
+  const cmd = "JLink.exe -Device " + (o.device || "?") + " -USB " + o.usb + " -If " + o.interface +
+    " -Speed " + o.speed + (flags ? " " + flags : "") + ' -CommanderScript "<临时脚本>"';
+  const box = $("#jlinkPreview");
+  if (box) box.textContent = cmd;
+}
+
+async function openJlink(vendor) {
+  const name = String(vendor || "").trim();
+  jlinkVendorZMLM88 = name;
+  let data = null;
+  try {
+    data = await api("/api/tools/options?vendor=" + encodeURIComponent(name));
+  } catch (err) {
+    toast(say("读不到 J-Link 参数：") + (err.message || err));
+    return;
+  }
+  const o = (data && data.opts) || {};
+  const dev = $("#jlinkDevice");
+  if (dev) dev.value = o.device || "";
+  const usb = $("#jlinkUsb");
+  if (usb) usb.value = o.usb || "0";
+  const ifSel = $("#jlinkIf");
+  if (ifSel) {
+    const list = (data && data.interfaces) || ["SWD", "JTAG", "FINE", "ICSP", "SPI"];
+    ifSel.innerHTML = list.map(i => '<option value="' + i + '">' + i + "</option>").join("");
+    ifSel.value = o.interface || "SWD";
+  }
+  const speed = $("#jlinkSpeed");
+  if (speed) speed.value = o.speed || "auto";
+  const set = (id, v) => { const el = $(id); if (el) el.checked = !!v; };
+  set("#jlinkAutoConnect", o.autoconnect);
+  set("#jlinkNoGui", o.nogui);
+  set("#jlinkExitOnError", o.exitonerror);
+  const note = $("#jlinkNote");
+  if (note) {
+    note.textContent = sayf("给「{vendor}」的 J-Link 注入填参数。芯片型号必填（-Device），不填就不算就绪，注入会先弹回这里。",
+                            { vendor: name });
+  }
+  renderJlinkPreview();
+  $("#jlinkModal").hidden = false;
+  if (dev) { try { dev.focus(); dev.select(); } catch (e) {} }
+}
+
+async function saveJlink() {
+  const o = jlinkOptsFromForm();
+  if (!o.device) {
+    toast(say("先填芯片型号（-Device），比如 PY32F030x4 —— 不知道型号 J-Link 选不了 flash 算法"), 6000);
+    const dev = $("#jlinkDevice");
+    if (dev) dev.focus();
+    return;
+  }
+  try {
+    await api("/api/tools/options", "POST", { vendor: jlinkVendorZMLM88, opts: o, editor: editorName() });
+    $("#jlinkModal").hidden = true;
+    toolsStatusZMLM88 = null;                       // 参数变了，就绪状态跟着变
+    toast(sayf("已保存「{vendor}」的 J-Link 参数：-Device {dev}", { vendor: jlinkVendorZMLM88, dev: o.device }));
+    await renderToolsZMLM88();
+  } catch (err) {
+    toast(say("保存失败：") + (err.message || err), 6000);
   }
 }
 
@@ -2239,9 +2369,34 @@ function bind() {
   }
   const toolUploadBtn = $("#toolUpload");
   if (toolUploadBtn) toolUploadBtn.addEventListener("click", () => $("#toolExe").click());
+
+  /* J-Link 参数弹窗：三个关按钮 + 任何一个输入变动都重算那行命令预览 */
+  const jlSave = $("#jlinkSave");
+  if (jlSave) jlSave.addEventListener("click", saveJlink);
+  const jlCancel = $("#jlinkCancel");
+  if (jlCancel) jlCancel.addEventListener("click", () => { $("#jlinkModal").hidden = true; });
+  const jlClose = $("#jlinkClose");
+  if (jlClose) jlClose.addEventListener("click", () => { $("#jlinkModal").hidden = true; });
+  const jlModal = $("#jlinkModal");
+  if (jlModal) {
+    jlModal.addEventListener("click", ev => { if (ev.target === jlModal) jlModal.hidden = true; });
+    jlModal.addEventListener("input", renderJlinkPreview);
+    jlModal.addEventListener("change", renderJlinkPreview);
+    jlModal.addEventListener("keydown", ev => {
+      if (ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT") { ev.preventDefault(); saveJlink(); }
+      if (ev.key === "Escape") jlModal.hidden = true;
+    });
+  }
   const toolsList = $("#toolsList");
   if (toolsList) {
     toolsList.addEventListener("click", async ev => {
+      // jlink 那条记录上的「配置」：打开 J-Link 参数页（-Device / -If / -Speed …）
+      const cfgBtn = ev.target.closest("button[data-tool-cfg]");
+      if (cfgBtn) {
+        const parts = String(cfgBtn.dataset.toolCfg || "").split("|");
+        openJlink(parts[0] || "");
+        return;
+      }
       const btn = ev.target.closest("button[data-tool-del]");
       if (!btn) return;
       const parts = String(btn.dataset.toolDel || "").split("|");

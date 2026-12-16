@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.6.2**
+**English** · [中文](README.zh-CN.md) · Version **v1.7.0**
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
@@ -156,13 +156,50 @@ What the registry does **not** do: it only stores the exe path. A category regis
 is launched with the firmware path, but the file is not ticked and no buttons are pressed — filling
 in the controls the way the three built-in channels do needs a driver written per vendor.
 
+### J-Link (a fourth channel, and the one that really writes)
+
+Upload `JLink.exe` and the channel is picked automatically from the file name — J-Link is a generic
+SWD/JTAG probe, so this works for any chip, PY32 included. J-Link runs from the command line, so
+nothing has to be clicked inside a window; the parameters are set once on the **Configure** button
+that appears on that row in Tools:
+
+| field | flag | default |
+| --- | --- | --- |
+| Chip model (required) | `-Device` | empty - the category is not ready until it is filled |
+| USB index | `-USB` | `0` |
+| Interface | `-If` | `SWD` |
+| Speed | `-Speed` | `auto` |
+| three switches | `-AutoConnect 1` `-NoGui 1` `-ExitOnError 1` | all on |
+
+Injecting then runs roughly this, and the temporary script is written and deleted by the service —
+you do not keep a `.jlink` file around:
+
+```cmd
+JLink.exe -Device PY32F030x4 -USB 0 -If SWD -Speed auto -AutoConnect 1 -NoGui 1 -ExitOnError 1 ^
+          -CommanderScript "%TEMP%\zmlm88_xxxx.jlink"
+```
+
+```text
+r
+h
+loadfile "<firmware>"
+r
+g
+q
+```
+
+Two differences from the other channels, both deliberate: the chip model is required (without it
+J-Link cannot pick a flash algorithm, so the row is not ready and Inject opens this config page
+instead), and pressing Inject **really erases and writes the chip** — it asks for confirmation with
+the full command line first instead of just pre-filling a window.
+
 Since this is a list of programs that will be executed, keep the service on `127.0.0.1` (its
 default) and compare the sha256 in the list with the file you meant to upload.
 
 ## Layout
 
 ```
-app/         FastAPI backend (main / flasher / espflash / hisilicon / stcubeprog / stm32prog / toolsdb / serve / check / env / adslot) + static frontend
+app/         FastAPI backend (main / flasher / espflash / hisilicon / stcubeprog / stm32prog / toolsdb / jlink / serve / check / env / adslot) + static frontend
 skills/      SKILL.md + references\ for AI agents
 templates/   starter spreadsheet (zmlm88-software-records.xlsx, 3 sample rows)
 sdk/         vendor tools, resolved by relative path, never committed (supplied by sdk-all.zip)
@@ -255,9 +292,12 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.6.2** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.7.0** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.7.0** (2026-12-16): a fourth channel, J-Link. Upload JLink.exe and it drives itself from the
+  command line - -Device / -If / -Speed set once on a Configure button, the CommanderScript written
+  and deleted per run. This one really erases and writes, so Inject asks with the full command line first.
 - **1.6.2** (2026-12-16): the Tools panel opens on every attempt while a category has no flasher.
 - **1.6.1** (2026-12-16): selecting a row or pressing Inject now checks the tool first — if the
   category has no usable flasher, the Tools panel opens on it instead of ending in an error line.

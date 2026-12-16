@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-[English](README.md) · **中文** · 版本 **v1.6.2**
+[English](README.md) · **中文** · 版本 **v1.7.0**
 
 一个跑在 Windows 上的固件版本表。表格就是数据库，点一下行，对应的厂商烧录工具自己弹出来，
 文件路径、下载行号和偏移地址已经填好。**单机、单进程、端口 9494** —— 不装数据库服务端、
@@ -127,13 +127,48 @@ ZMLM88_AD_ENABLE=0
 它**不**做的事：这张表只存 exe 路径。登记成 `generic` 的品类只会「带固件路径启动」，不会替你勾
 文件、不会点按钮 —— 想像内置三家那样把控件填好，得单独给那个厂商写驱动。
 
+### J-Link（第四条通道，也是唯一一条真写芯片的）
+
+上传 `JLink.exe`，通道会按文件名自动认出来 —— J-Link 是通用 SWD/JTAG 调试器，什么芯片都能烧，
+PY32 也一样。它是命令行工具，不用在窗口里点按钮：参数在「烧录程序」里那条记录上的**配置**按钮上
+设一次就存住了。
+
+| 字段 | 对应开关 | 默认 |
+| --- | --- | --- |
+| 芯片型号（必填） | `-Device` | 空 —— 不填这个品类就不算就绪 |
+| USB 序号 | `-USB` | `0` |
+| 接口 | `-If` | `SWD` |
+| 速率 | `-Speed` | `auto` |
+| 三个开关 | `-AutoConnect 1` `-NoGui 1` `-ExitOnError 1` | 全开 |
+
+注入时执行的就是下面这条；`-CommanderScript` 那个临时脚本由程序按固件路径现写、跑完就删，
+你不用留 `D:\fw\flash_py32.jlink` 这种文件：
+
+```cmd
+JLink.exe -Device PY32F030x4 -USB 0 -If SWD -Speed auto -AutoConnect 1 -NoGui 1 -ExitOnError 1 ^
+          -CommanderScript "%TEMP%\zmlm88_xxxx.jlink"
+```
+
+```text
+r
+h
+loadfile "<固件>"
+r
+g
+q
+```
+
+跟另外三条通道有两处刻意的不同：芯片型号必填（没有型号 J-Link 选不了 flash 算法，所以这个品类
+不算就绪，点注入会先弹回配置页）；点注入**真的会擦写芯片** —— 所以动手前会用完整的命令行再问你
+一次，而不是像那三家只把窗口填好等人点开始。
+
 既然这是一张「会被执行的程序」的清单，服务就留在 `127.0.0.1`（默认），上传完顺手对一下列表里的
 sha256 和你打算用的那份文件。
 
 ## 目录
 
 ```
-app/         FastAPI 后端（main / flasher / espflash / hisilicon / stcubeprog / stm32prog / toolsdb / serve / check / env / adslot）+ 静态前端
+app/         FastAPI 后端（main / flasher / espflash / hisilicon / stcubeprog / stm32prog / toolsdb / jlink / serve / check / env / adslot）+ 静态前端
 skills/      SKILL.md + references\，给 AI Agent 用
 templates/   起始表格（zmlm88-software-records.xlsx，3 行示例）
 sdk/         厂商工具，全走相对路径，不入库（由 sdk-all.zip 提供）
@@ -221,8 +256,9 @@ skills/zmlm88-firmware-flashing-assistant --namespace <你的用户名>`。skill
 
 ## 版本
 
-当前 **v1.6.2** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
+当前 **v1.7.0** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
 
+- **1.7.0**（2026-12-16）：新增第四条通道 J-Link —— 上传 JLink.exe 后由命令行驱动（-Device / -If / -Speed 在「配置」里设一次，CommanderScript 每次现写现删）。这条是真擦写芯片，注入前会先用完整命令行确认一次。
 - **1.6.2**（2026-12-16）：只要这个品类还没有能用的烧录程序，每次点都会弹配置页（选行、注入、关掉再点）。
 - **1.6.1**（2026-12-16）：选中一行或点「注入到编程器」时先问一次这个品类有没有能用的烧录程序，
   没有就把「烧录程序」配置页弹出来并停在那个品类上，不再只留一句报错。
