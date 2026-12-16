@@ -52,7 +52,7 @@ if not XLSX.exists():
     if len(others) == 1:
         XLSX = others[0]
 SHEET = os.getenv("ZMLM88_SHEET", "")            # 留空 = 取第一个工作表
-APP_VERSION = "1.6.0"                              # release version - keep in step with the Version line in README
+APP_VERSION = "1.6.1"                              # release version - keep in step with the Version line in README
 PASSWORD = os.getenv("ZMLM88_PASSWORD", "")      # 非空 = 启用 HTTP Basic 认证
 USER_NAME = os.getenv("ZMLM88_USER", "zmlm88")
 BACKUP_KEEP = int(os.getenv("ZMLM88_BACKUP_KEEP", "3"))
@@ -1715,6 +1715,88 @@ def api_chip_listZMLM88(kind: str = "hs"):
 # ---------------------------------------------------------------- 烧录程序登记（SQLite）
 # 表格（xlsx）是记录的主源，这里只存「哪个品类用哪个本地 exe」。库文件 data\tools.db。
 # 上传的 exe 落在 tools\<品类>\ 下；解析顺序：本表登记 → 环境变量 → 代码里的默认路径。
+
+def _vendorNamesZMLM88() -> list[str]:
+    """表里出现过的品类名（配置页的候选、状态表的键）。"""
+    out: list[str] = []
+    seen: set[str] = set()
+    try:
+        with LOCK:
+            wb = _open_wbZMLM88()
+            try:
+                ws = _pick_sheetZMLM88(wb)
+                for g in _parse_groupsZMLM88(ws):
+                    name = str(g.get("name") or "").strip()
+                    if name and name.lower() not in seen:
+                        seen.add(name.lower())
+                        out.append(name)
+            finally:
+                try:
+                    wb.close()
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    return out
+
+
+def _toolStatusZMLM88(vendor: str = "") -> dict:
+    """这个品类的注入到底有没有可用的本地 exe —— 网页选行/点注入时靠它决定要不要弹出配置页。
+
+    ready 为真有两种情况：登记过而且文件还在；或者内置通道（esp / hs / stm32）自己找得到工具。
+    登记的通道是 generic 时只认「登记过且文件在」—— 这类通道只负责带着固件路径启动程序。
+    """
+    vendor = str(vendor or "").strip()
+    hit = toolsdb.get(vendor) if vendor else None
+    driver = str((hit or {}).get("driver") or toolsdb.guess_driver(vendor))
+    out = {
+        "vendor": vendor,
+        "driver": driver,
+        "automation": driver in ("esp", "hs", "stm32"),
+        "registered": bool(hit),
+        "exists": bool(hit and hit.get("exists")),
+        "path": str((hit or {}).get("abs_path") or ""),
+        "name": str((hit or {}).get("display_name") or ""),
+        "builtin": False,
+        "default_path": "",
+        "ready": False,
+    }
+    if out["exists"]:
+        out["ready"] = True
+        return out
+    if not out["automation"]:
+        return out
+    try:
+        if driver == "esp":
+            p = espflash.exe_path()
+        elif driver == "hs":
+            from . import hisilicon
+            p = hisilicon.exe_path()
+        else:
+            from . import stcubeprog
+            p = stcubeprog.exe_path()
+        out["builtin"] = True
+        out["default_path"] = str(p)
+        out["ready"] = True
+    except Exception:
+        pass
+    return out
+
+
+@app.get("/api/tools/status")
+def api_tools_statusZMLM88(vendor: str = ""):
+    """烧录程序的就绪状态：给了 vendor 只回这一条，不给就回表里所有品类 + 已登记的品类。"""
+    if vendor:
+        return {"ok": True, "status": _toolStatusZMLM88(vendor)}
+    names = _vendorNamesZMLM88()
+    seen = {n.lower() for n in names}
+    for t in toolsdb.list_tools():
+        v = str(t.get("vendor") or "").strip()
+        if v and v.lower() not in seen:
+            seen.add(v.lower())
+            names.append(v)
+    return {"ok": True, "vendors": [_toolStatusZMLM88(n) for n in names]}
+
 
 @app.get("/api/tools")
 def api_tools_listZMLM88():

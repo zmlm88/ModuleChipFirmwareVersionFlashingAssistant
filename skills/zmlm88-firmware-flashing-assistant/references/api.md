@@ -43,6 +43,22 @@ exactly this set of endpoints — read `app\static\app.js` before changing any o
 | POST | `/api/restore` | `{name}` — roll back to one backup |
 | GET | `/api/download` | Download the current xlsx |
 
+## Flasher registry (`data\tools.db`)
+
+Paths only — the sheet stays the record store. Lookup order at injection time is this registry →
+`ZMLM88_*_TOOL_EXE` in `.env` → the bundled `sdk\` default.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/tools` | Registry dump: `db`, `dir`, `drivers` (`esp`/`hs`/`stm32`/`generic`) and `tools[]` with `vendor`, `driver`, `exe_path`, `sha256`, `size_now`, `exists`, `updated_at` |
+| GET | `/api/tools/status?vendor=` | "Can this category start a tool right now?" One vendor, or every sheet category plus every registered vendor when `vendor` is omitted. Each entry has `registered`, `exists`, `ready`, `builtin` (bundled channel found its own exe), `path`, `default_path`, `driver`, `automation`. The web UI calls this when a row is selected and before pressing Inject |
+| POST | `/api/tools?vendor=&driver=&name=&editor=` | Body is the exe bytes (no multipart). Stored as `data\tools\<vendor>\<name>`; `.exe`/`.bat`/`.cmd`/`.com` only, 512 MB cap |
+| POST | `/api/tools/register` | `{vendor, driver, exe_path, editor}` — point at an exe already on disk, no copy |
+| DELETE | `/api/tools?vendor=&driver=&editor=` | Drop the registry entry only; the file is left alone |
+
+Registering a category with driver `generic` only launches the exe with the firmware path; it does
+not tick files or press buttons the way the three built-in channels do.
+
 ## Firmware files (`data\firmware\`)
 
 | Method | Path | Notes |

@@ -1753,6 +1753,13 @@ async function wakeFlasherZMLM88() {
   if (!row) { toast("请先点「注入」那一列的圆点，选中要注入的那一行"); return; }
 
   const info = flashRowInfo(row);
+  const grp = groupOfRowZMLM88(row);
+
+  // 先看这个品类的烧录程序配没配：没配就把配置页弹出来并停下，行里空不空都先不追究
+  //（品类名来自这一段的分组，跟芯片填没填无关；后端也会拦，这里先一步说清）
+  const vendorName = (grp && grp.name) || info.group || "";
+  if (!(await ensureToolZMLM88(vendorName, { once: false }))) return;
+
   if (!info.mcu) {
     // 整行都空着（新加品类时最常见）跟「填了别的、只漏了芯片」不是一回事，话分开说。
     // 只看本段自己的列，别用全局猜出来的列 —— 那会把品类名之类的格子也算进来。
@@ -1769,7 +1776,6 @@ async function wakeFlasherZMLM88() {
 
   // 这一段表里有没有「镜像号」这列：有就必须是数字（编程器要按号定位槽位）；
   // 没有（乐鑫段只有 芯片/烧录文件/时间）就不带镜像号，工具那边也不需要。
-  const grp = groupOfRowZMLM88(row);
   const hasImageCol = !!(grp && (grp.columns || []).some(c => c.key === "image_no"));
   let imageNo = null;
   if (hasImageCol) {
@@ -1959,14 +1965,74 @@ async function openHistory() {
    注意：登记的是「会被启动的本地程序」，只在本机用，别把 9494 端到口开到外网。 */
 const DRIVER_CN = { esp: "乐鑫 esp", hs: "海思 hs", stm32: "STM32", generic: "通用 generic" };
 
-async function openTools() {
+/* 每个品类的烧录程序就绪状态（后端 /api/tools/status 给），本页缓存一份：
+   选行、点注入都要用，没必要每次都问一遍。上传/取消登记后置空重取。 */
+let toolsStatusZMLM88 = null;
+const toolsPopZMLM88 = new Set();        // 这一页已经为哪些品类自动弹过配置页
+
+async function loadToolsStatusZMLM88(force) {
+  if (toolsStatusZMLM88 && !force) return toolsStatusZMLM88;
+  const map = {};
+  try {
+    const d = await api("/api/tools/status");
+    (d.vendors || []).forEach(v => { map[String(v.vendor || "").toLowerCase()] = v; });
+  } catch (err) {
+    // 读不到状态就别拦人：注入照旧发，后端那边还会再判一次
+  }
+  toolsStatusZMLM88 = map;
+  return map;
+}
+
+async function toolStatusOfZMLM88(vendor) {
+  const key = String(vendor || "").trim().toLowerCase();
+  if (!key) return { vendor: "", ready: true, registered: false, exists: false, driver: "" };
+  let map = await loadToolsStatusZMLM88();
+  if (!map[key]) map = await loadToolsStatusZMLM88(true);   // 新加的品类可能还没进缓存
+  return map[key] || { vendor: vendor, ready: true, registered: false, exists: false, driver: "" };
+}
+
+/* 这个品类没有可用的烧录程序就把配置页弹出来，别让人对着一条 toast 猜该去哪儿。
+   once=true（选行时）同一品类本页只弹一次，点注入时一律弹。返回 false 表示没配好。 */
+async function ensureToolZMLM88(vendor, opts) {
+  const name = String(vendor || "").trim();
+  if (!name) return true;
+  const st = await toolStatusOfZMLM88(name);
+  if (st && st.ready) return true;
+  const once = !!(opts && opts.once);
+  if (once && toolsPopZMLM88.has(name.toLowerCase())) return false;
+  toolsPopZMLM88.add(name.toLowerCase());
+  const why = st && st.registered
+    ? sayf("「{vendor}」登记的烧录程序不在了：{path}\n在下面重新传一次，登记好了再点「注入到编程器」。",
+           { vendor: name, path: (st && st.path) || "" })
+    : sayf("「{vendor}」还没有配置烧录程序：下面是给它登记本地 exe 的地方。\n选它的 exe 传上来（或指到已经在磁盘上的那个），登记完再点「注入到编程器」。",
+           { vendor: name });
+  toast(why, 7000);
+  await openTools(name, why);
+  return false;
+}
+
+async function openTools(vendor, hint) {
   $("#toolsModal").hidden = false;
   const sel = $("#toolVendorSel");
   if (sel) {
     const names = (state.groups || []).map(g => g.name);
+    if (vendor && names.indexOf(vendor) < 0) names.unshift(vendor);
     sel.innerHTML = names.length
       ? names.map(n => '<option value="' + escapeHtmlZMLM88(n) + '">' + escapeHtmlZMLM88(n) + "</option>").join("")
       : '<option value="">（表里还没有品类）</option>';
+    if (vendor) sel.value = vendor;
+  }
+  // 品类定了就把类型预设成它该走的通道（登记过的是登记的那个），前端只是省一次手选
+  const dsel = $("#toolDriverSel");
+  if (dsel) {
+    const st = vendor ? await toolStatusOfZMLM88(vendor) : null;
+    dsel.value = (st && DRIVER_CN[st.driver]) ? st.driver : "";
+  }
+  const box = $("#toolsHint");
+  if (box) {
+    const text = String(hint || "").trim();
+    box.textContent = text;
+    box.hidden = !text;
   }
   await renderToolsZMLM88();
 }
@@ -1974,13 +2040,13 @@ async function openTools() {
 async function renderToolsZMLM88() {
   const box = $("#toolsList");
   if (!box) return;
-  box.textContent = "加载中…";
+  box.textContent = say("加载中…");
   try {
     const d = await api("/api/tools");
     const items = d.tools || [];
     if (!items.length) {
       box.innerHTML = '<div class="history-item"><div class="meta">' +
-        "还没登记过烧录程序。下面选个品类，把它的 exe 传上来就行。" + "</div></div>";
+        escapeHtmlZMLM88(say("还没登记过烧录程序。下面选个品类，把它的 exe 传上来就行。")) + "</div></div>";
       return;
     }
     box.innerHTML = items.map(t => {
@@ -1988,12 +2054,13 @@ async function renderToolsZMLM88() {
       const sha = t.sha256 ? "　sha256 " + escapeHtmlZMLM88(t.sha256.slice(0, 16)) + "…" : "";
       return '<div class="history-item"><div>' +
         "<div><b>" + escapeHtmlZMLM88(t.vendor) + "</b>　" +
-        escapeHtmlZMLM88(DRIVER_CN[t.driver] || t.driver) + "</div>" +
+        escapeHtmlZMLM88(say(DRIVER_CN[t.driver] || t.driver)) + "</div>" +
         '<div class="path" data-no-i18n>' + escapeHtmlZMLM88(t.exe_path) + "</div>" +
-        '<div class="meta">' + (t.exists ? "文件在" : "文件不在了") + size + sha +
+        '<div class="meta">' + escapeHtmlZMLM88(say(t.exists ? "文件在" : "文件不在了")) + size + sha +
         "　" + escapeHtmlZMLM88(t.updated_at || "") + "</div></div>" +
         '<button class="mini danger" data-tool-del="' +
-        escapeHtmlZMLM88(t.vendor) + "|" + escapeHtmlZMLM88(t.driver) + '">取消登记</button></div>';
+        escapeHtmlZMLM88(t.vendor) + "|" + escapeHtmlZMLM88(t.driver) + '">' +
+        escapeHtmlZMLM88(say("取消登记")) + "</button></div>";
     }).join("");
   } catch (err) {
     box.textContent = say("读取失败：") + err.message;
@@ -2017,6 +2084,10 @@ async function uploadToolZMLM88(file) {
     try { data = JSON.parse(text); } catch (e) { data = { detail: text.slice(0, 200) }; }
     if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
     toast(sayf("已登记「{vendor}」的烧录程序", { vendor }));
+    toolsStatusZMLM88 = null;                    // 状态变了，缓存作废
+    toolsPopZMLM88.delete(vendor.toLowerCase());
+    const hint = $("#toolsHint");
+    if (hint) { hint.textContent = ""; hint.hidden = true; }
     await renderToolsZMLM88();
   } catch (err) {
     toast(say("上传失败：") + (err.message || err), 6000);
@@ -2151,7 +2222,7 @@ function bind() {
 
   // 烧录程序登记（data\tools.db）：列表、上传、取消登记
   const btnTools = $("#btnTools");
-  if (btnTools) btnTools.addEventListener("click", openTools);
+  if (btnTools) btnTools.addEventListener("click", () => openTools());
   const toolsClose = $("#toolsClose");
   if (toolsClose) {
     toolsClose.addEventListener("click", () => { $("#toolsModal").hidden = true; });
@@ -2183,6 +2254,8 @@ function bind() {
                   "&driver=" + encodeURIComponent(driver) +
                   "&editor=" + encodeURIComponent(editorName()), "DELETE");
         toast("已取消登记");
+        toolsStatusZMLM88 = null;                // 状态变了，缓存作废
+        toolsPopZMLM88.delete(vendor.toLowerCase());
         await renderToolsZMLM88();
       } catch (err) {
         toast(say("取消失败：") + (err.message || err), 6000);
@@ -2310,8 +2383,12 @@ function bind() {
     // 「注入」圆点：选中这一行
     const radio = ev.target.closest("input.pickradio");
     if (radio) {
-      selectRow(Number(radio.value));
+      const r = Number(radio.value);
+      selectRow(r);
       radio.checked = true;
+      // 选中即检查：这个品类没配烧录程序就把配置页弹出来（同一品类本页只弹一次）
+      const g = groupOfRowZMLM88(r);
+      if (g && g.name) ensureToolZMLM88(g.name, { once: true });
       return;
     }
     // 分组视图：删掉一条记录
@@ -2345,6 +2422,8 @@ function bind() {
           toggleBatchRow(r, !state.batchSel.has(r));
         } else {
           selectRow(Number(tr.dataset.r));
+          const g = groupOfRowZMLM88(Number(tr.dataset.r));
+          if (g && g.name) ensureToolZMLM88(g.name, { once: true });
         }
       }
       return;

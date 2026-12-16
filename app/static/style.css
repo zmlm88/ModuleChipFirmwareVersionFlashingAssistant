@@ -429,6 +429,18 @@ textarea.cellinput {
 .tools-add-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tools-add-row select { font-size: 12px; padding: 3px 6px; max-width: 150px; }
 .tools-add-row button { padding: 4px 10px; font-size: 12px; }
+/* 选中/注入时发现这个品类没配烧录程序，弹窗顶上先说明白在等什么 */
+.tools-hint {
+  margin-bottom: 8px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #fff7e6;
+  border: 1px solid #ffe0a3;
+  color: #8a5a00;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
 #toolsList .path { color: var(--muted); font-size: 11px; word-break: break-all; }
 
 .toast {

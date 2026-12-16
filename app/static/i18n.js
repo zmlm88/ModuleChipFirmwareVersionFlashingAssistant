@@ -298,6 +298,10 @@
     "取消「{vendor}」的烧录程序登记？\n\n只删登记，exe 文件不动。":
       "Unregister the flasher for \"{vendor}\"?\n\nOnly the entry is removed — the exe file stays where it is.",
     "已登记「{vendor}」的烧录程序": "Registered the flasher for \"{vendor}\"",
+    "「{vendor}」还没有配置烧录程序：下面是给它登记本地 exe 的地方。\n选它的 exe 传上来（或指到已经在磁盘上的那个），登记完再点「注入到编程器」。":
+      "\"{vendor}\" has no flasher configured yet — this is where you register its local exe.\nUpload its exe below (or point at the one already on disk), then press Inject again.",
+    "「{vendor}」登记的烧录程序不在了：{path}\n在下面重新传一次，登记好了再点「注入到编程器」。":
+      "The flasher registered for \"{vendor}\" is gone: {path}\nUpload it again below, then press Inject.",
     "输入你的名字，保存时会记录修改人": "Enter your name — it is recorded as the editor when saving",
     "文件被占用（可能正被 Excel 打开），请关闭后重试": "File is in use (probably open in Excel) — close it and try again.",
     "重载表格 / 历史备份 / 下载 xlsx / 新增品类 / 编辑者名字":

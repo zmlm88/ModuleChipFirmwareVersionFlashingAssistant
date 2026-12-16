@@ -6,6 +6,24 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.6.1 (2026-12-16)
+
+Selecting a row is now also a check: when that category has no flasher yet, the Tools panel opens on
+it instead of leaving a dead end behind one line of error text.
+
+- **New `GET /api/tools/status`.** Answers "can this category start a tool right now?" for one
+  category or for all of them: `registered`, `exists`, `ready`, plus `builtin` when the bundled
+  Espressif, HiSilicon or ST channel finds its own exe. A registered file that was deleted since
+  comes back as `exists: false`, which is what makes re-uploading the only sensible next step.
+- **Selecting a row checks the tool.** The dot in the Inject column and the row number both open
+  Tools, pre-selected on that category, with a line saying what is missing. Once per category per
+  page load, so it does not pop again while you are filling the row in.
+- **Inject checks before it posts, not after.** With no usable tool the config panel opens and no
+  job is submitted; an empty row no longer reaches the "row is still empty" message first, because
+  the category name is known from the block, not from the chip cell.
+- The Tools list is translated now (empty state, file present / missing, unregister). Those lines
+  are injected after the translation pass, so they used to stay Chinese in the English UI.
+
 ## 1.6.0 (2026-12-16)
 
 A category the code does not know can now be pointed at its own flasher, and the two messages that
