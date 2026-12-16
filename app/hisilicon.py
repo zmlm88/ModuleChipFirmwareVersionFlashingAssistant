@@ -68,8 +68,16 @@ def _where(exc: BaseException) -> str:
 # ------------------------------------------------------------------ 路径 / 芯片表
 
 def _default_exe() -> Path:
-    """默认的 BurnTool 位置：先认 sdk\\BurnTool（新安装脚本的目录名），
-    再退到 sdk\\BurnTool_26.03.3（老版本解压出来的名字），两个都没有就把新路径报出去。"""
+    """默认的 BurnTool 位置：网页「烧录程序」里登记的优先，其次 sdk\\BurnTool
+    （新安装脚本的目录名），再退到 sdk\\BurnTool_26.03.3（老版本解压出来的名字），
+    都没有就把新路径报出去。"""
+    try:
+        from . import toolsdb
+        hit = toolsdb.resolve_path(driver="hs")      # data\tools.db 里网页登记的那条
+        if hit:
+            return hit
+    except Exception:
+        pass
     for rel in (TOOL_REL, TOOL_REL_OLD):
         p = ROOT / rel
         if p.is_file():
@@ -78,11 +86,21 @@ def _default_exe() -> Path:
 
 
 def tool_dir() -> Path:
-    exe = os.getenv("ZMLM88_HS_TOOL_EXE") or ""
-    return Path(exe).parent if exe else _default_exe().parent
+    """工具目录（读 configure\\*.ini 用）。exe 找不到也不抛，退回默认目录免得读表直接崩。"""
+    try:
+        return exe_path().parent
+    except Exception:
+        return _default_exe().parent
 
 
 def exe_path() -> Path:
+    try:
+        from . import toolsdb
+        hit = toolsdb.resolve_path(driver="hs")
+    except Exception:
+        hit = None
+    if hit:
+        return hit
     exe = os.getenv("ZMLM88_HS_TOOL_EXE") or ""
     p = Path(exe) if exe else _default_exe()
     if not p.is_file():

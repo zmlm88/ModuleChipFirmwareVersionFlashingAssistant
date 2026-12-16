@@ -6,6 +6,35 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.6.0 (2026-12-16)
+
+A category the code does not know can now be pointed at its own flasher, and the two messages that
+sent people to the wrong place are fixed.
+
+- **`data\tools.db` (SQLite) — flasher path registry.** New module `app/toolsdb.py`, two tables:
+  `flasher_tool` (vendor + driver + exe_path + sha256 + size + updated_at, one row per category and
+  channel) and `flasher_tool_log` (old path → new path, when, who). It stores paths only; the xlsx
+  is still the record store. Defaults to `data\tools.db`, `ZMLM88_TOOLS_DB` overrides.
+- **More → Tools in the UI.** Lists the registry (path, sha256, whether the file is still there,
+  when it was registered), uploads an exe into `data\tools\<category>\`, and unregisters an entry
+  without deleting the file. Endpoints: `GET /api/tools`, `POST /api/tools` (raw body, no
+  python-multipart dependency), `POST /api/tools/register` (point at an exe already on disk),
+  `DELETE /api/tools`. Every change goes into the audit chain.
+- **Tool lookup order is now `data\tools.db` → `ZMLM88_*_TOOL_EXE` → bundled `sdk\` default** for
+  the Espressif (`app/espflash.py`), HiSilicon (`app/hisilicon.py`) and ST (`app/stcubeprog.py`)
+  channels, so all three can be repointed from the UI instead of `.env`.
+- `app/flasher.py` no longer answers everything with "no flashing channel for this chip". A
+  category with a registered tool says so and explains that generic categories only launch the
+  program; a category with no tool says which page registers one; a registered-but-missing exe
+  names the path.
+- **Row 22 class of confusion fixed.** Injecting an entirely empty row used to report "no chip
+  model found — check the Chip column". It now says the row is empty and what to fill in first.
+- **Chip dropdown no longer blank in a new category.** `/api/chip-list` only implemented `kind=hs`
+  and returned an empty list for `esp` / `stm32` / `gen`; the three now return the models already
+  used in the sheet, so a freshly added category has something to pick from.
+- `data\tools.db`, `data\tools\` are runtime data and stay out of the repository (`data/*` in
+  `.gitignore` already covered them).
+
 ## 1.5.7 (2026-12-10)
 
 Documentation and demo only; no code change.

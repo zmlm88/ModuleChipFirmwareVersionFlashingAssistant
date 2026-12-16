@@ -47,6 +47,30 @@
     "下载 xlsx": "Download xlsx",
     "批量删除": "Bulk delete",
     "更多": "More",
+
+    /* 烧录程序登记（data\tools.db） */
+    "烧录程序": "Tools",
+    "给某个品类登记/更换本地烧录程序（exe），路径记进 data\\tools.db":
+      "Register or change the local flasher exe for a category - the path goes into data\\tools.db",
+    "给某个品类登记它的本地 exe。注入时按「本表登记 → .env → sdk\\ 默认」找工具；这里的记录只存路径，不动表格里的数据。":
+      "Register the local exe a category uses. When injecting, the tool is looked up as this list first, then .env, then the bundled sdk\\ default. Only the path is stored here - the sheet is untouched.",
+    "登记一个新 exe": "Register a new exe",
+    "品类取表里的品类名；类型不确定就留「自动」。":
+      "The category is one of the sheet's category names; leave the type on Auto if unsure.",
+    "自动": "Auto",
+    "选择 exe 上传": "Pick exe and upload",
+    "还没登记过烧录程序。下面选个品类，把它的 exe 传上来就行。":
+      "No flasher registered yet. Pick a category below and upload its exe.",
+    "文件在": "file present",
+    "文件不在了": "file missing",
+    "取消登记": "Unregister",
+    "已取消登记": "Unregistered",
+    "乐鑫 esp": "Espressif esp",
+    "海思 hs": "HiSilicon hs",
+    "通用 generic": "generic",
+    "取消失败：": "Could not unregister: ",
+    "先选一个品类；表里还没有品类就在表尾「新增品类」":
+      "Pick a category first - if the sheet has none yet, add one via New category",
     "语言": "Language",
     "保存": "Save",
     "就绪": "Ready",
@@ -269,6 +293,11 @@
       "Force-stop job {id} ({status})?\n\nA new job can start afterwards; if the flashing tool is still working you have to watch it yourself.",
     "用备份「{name}」覆盖当前文件？当前内容会先自动备份。":
       "Overwrite the current file with backup \"{name}\"? The current content is backed up first.",
+    "把「{name}」登记成「{vendor}」的烧录程序？\n\n登记后注入这个品类时会启动它，只填固件路径，点不点开始还是你自己决定。":
+      "Register \"{name}\" as the flasher for \"{vendor}\"?\n\nInjecting that category will launch it and fill in the firmware path; pressing Start is still up to you.",
+    "取消「{vendor}」的烧录程序登记？\n\n只删登记，exe 文件不动。":
+      "Unregister the flasher for \"{vendor}\"?\n\nOnly the entry is removed — the exe file stays where it is.",
+    "已登记「{vendor}」的烧录程序": "Registered the flasher for \"{vendor}\"",
     "输入你的名字，保存时会记录修改人": "Enter your name — it is recorded as the editor when saving",
     "文件被占用（可能正被 Excel 打开），请关闭后重试": "File is in use (probably open in Excel) — close it and try again.",
     "重载表格 / 历史备份 / 下载 xlsx / 新增品类 / 编辑者名字":
@@ -286,6 +315,10 @@
     [/^第\s*(\d+)\s*行　芯片\s*(.+?)　([AB])\s*通道$/,
       (m) => `Row ${m[1]} · chip ${m[2]} · channel ${m[3]}`],
     [/^第\s*(\d+)\s*行　芯片\s*(.+)$/, (m) => `Row ${m[1]} · chip ${m[2]}`],
+    [/^第\s*(\d+)\s*行还是空的：先填「芯片」，再点「附件」列的 ＋ 传烧录文件$/,
+      (m) => `Row ${m[1]} is still empty — fill in the chip first, then use ＋ in the File column to upload the firmware`],
+    [/^第\s*(\d+)\s*行没读到芯片型号，检查「芯片」那一列$/,
+      (m) => `No chip model on row ${m[1]} — check the Chip column`],
     [/^镜像号\s*(\d+)$/, (m) => `image no. ${m[1]}`],
     [/^([AB])\s*通道$/, (m) => `channel ${m[1]}`],
     [/^注释\s*（空）$/, () => "Note: (empty)"],

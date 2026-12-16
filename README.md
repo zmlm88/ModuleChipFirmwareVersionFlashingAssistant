@@ -1,11 +1,12 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.5.7**
+**English** · [中文](README.zh-CN.md) · Version **v1.6.0**
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
-**One PC, one FastAPI process, port 9494** — no database, no server, no flashing agent to connect
-to. UI in English with a Chinese switch.
+**One PC, one FastAPI process, port 9494** — no database server, no flashing agent to connect to.
+Records stay in the xlsx; a small SQLite file (`data\tools.db`) only remembers which local exe
+each category uses. UI in English with a Chinese switch.
 
 Firmware images scatter across folders and get renamed every week; the flashing tool wants a file,
 a download row and an offset typed in by hand. This keeps the record in the xlsx the team already
@@ -18,6 +19,7 @@ person standing at the machine.
 | --- | --- |
 | **Records stay in xlsx** | Your existing workbook and layout: double-click to edit, Ctrl+S to save, automatic backup before every save |
 | **The right tool opens by itself** | Espressif Flash Download Tool, HiSilicon BurnTool or STM32CubeProgrammer, picked by chip family |
+| **New vendor, no code change** | Upload that vendor's exe once under **More → Tools**; the path is stored in `data\tools.db` and used from then on |
 | **It fills the path, not the trigger** | File, download row and offset `0x0` are filled in; START is left to a human |
 
 ```cmd
@@ -130,10 +132,32 @@ Point the slot somewhere else — including a local path or a file on a LAN shar
 poll again; any positive number re-fetches on that interval in seconds. The optional Google AdSense
 slots are inert unless you fill in `ZMLM88_ADSENSE_*`.
 
+## Adding a vendor the code does not know (Tools)
+
+The three built-in channels are Espressif, HiSilicon and STM32. When the table gains a category
+whose flasher is none of those, the injection stops at *no flashing channel for this chip* — that
+is the intended behaviour, not a bug: nothing should launch a program you did not point it at.
+
+**More → Tools** fixes it without touching code:
+
+1. Pick the category (the names come from the sheet) and, if you want, override the channel type.
+2. Upload that vendor's exe. It is stored under `data\tools\<category>\`, its sha256 is shown in
+   the list, and the path is written to `data\tools.db`.
+3. Inject again. Tool lookup order is **`data\tools.db` → `ZMLM88_*_TOOL_EXE` in `.env` → the
+   bundled `sdk\` default**, so the same registry also lets you repoint the Espressif, HiSilicon or
+   ST tool without editing `.env`.
+
+What the registry does **not** do: it only stores the exe path. A category registered as `generic`
+is launched with the firmware path, but the file is not ticked and no buttons are pressed — filling
+in the controls the way the three built-in channels do needs a driver written per vendor.
+
+Since this is a list of programs that will be executed, keep the service on `127.0.0.1` (its
+default) and compare the sha256 in the list with the file you meant to upload.
+
 ## Layout
 
 ```
-app/         FastAPI backend (main / flasher / espflash / hisilicon / stcubeprog / stm32prog / serve / check / env / adslot) + static frontend
+app/         FastAPI backend (main / flasher / espflash / hisilicon / stcubeprog / stm32prog / toolsdb / serve / check / env / adslot) + static frontend
 skills/      SKILL.md + references\ for AI agents
 templates/   starter spreadsheet (zmlm88-software-records.xlsx, 3 sample rows)
 sdk/         vendor tools, resolved by relative path, never committed (supplied by sdk-all.zip)
@@ -142,6 +166,8 @@ data/        runtime data; only the directory skeleton (.gitkeep) is in the repo
   ├─ zmlm88-software-records.xlsx   the record table, copied from templates\ on first install
   ├─ backups\                       automatic pre-save backups (last 3 kept)
   ├─ firmware\                      uploaded firmware, injection picks the newest by "chip_file_time"
+  ├─ tools.db                       SQLite: which local exe each category uses (paths only)
+  ├─ tools\                         exes uploaded from More → Tools, one folder per category
   └─ .ad-cache.txt                  last fetched copy of the remote notice file
 logs/        audit trail (per-line hash chain), created when the service starts
 ```
@@ -224,9 +250,18 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.5.7** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.6.0** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.6.0** (2026-12-16): a category the code does not know can now be pointed at its own flasher.
+  **More → Tools** uploads the exe into `data\tools\<category>\` and records the path in a small
+  SQLite registry (`data\tools.db`: `flasher_tool` + `flasher_tool_log`, paths and sha256 only —
+  the sheet is still the record store). Lookup order for every channel is now
+  `data\tools.db` → `ZMLM88_*_TOOL_EXE` → bundled `sdk\` default. Also fixed two things that sent
+  people looking in the wrong place: injecting an entirely empty row used to say *no chip model
+  found — check the Chip column* (it now says the row is empty), and the chip dropdown in a
+  freshly added category came up blank because `/api/chip-list` only implemented `kind=hs`
+  (`esp` / `stm32` / `gen` now return the models already used in the sheet).
 - **1.5.7** (2026-12-10): `demo.gif` re-recorded on the current UI. The old clip was shot on v1.3.4
   and its attachment column stays empty in all 99 frames — the firmware file goes straight into the
   tool, so "upload this row's attachment, then hand it to the programmer" is never shown. The new

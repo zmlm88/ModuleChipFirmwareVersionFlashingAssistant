@@ -40,6 +40,7 @@ from openpyxl.utils.cell import coordinate_to_tuple
 from . import adslot
 from . import espflash
 from . import flasher
+from . import toolsdb
 from .env import ROOT, build_id, fingerprint, signature
 
 DATA_DIR = Path(os.getenv("ZMLM88_DATA_DIR", str(ROOT / "data")))
@@ -51,7 +52,7 @@ if not XLSX.exists():
     if len(others) == 1:
         XLSX = others[0]
 SHEET = os.getenv("ZMLM88_SHEET", "")            # 留空 = 取第一个工作表
-APP_VERSION = "1.5.7"                              # release version - keep in step with the Version line in README
+APP_VERSION = "1.6.0"                              # release version - keep in step with the Version line in README
 PASSWORD = os.getenv("ZMLM88_PASSWORD", "")      # 非空 = 启用 HTTP Basic 认证
 USER_NAME = os.getenv("ZMLM88_USER", "zmlm88")
 BACKUP_KEEP = int(os.getenv("ZMLM88_BACKUP_KEEP", "3"))
@@ -1657,6 +1658,36 @@ async def api_delete_rowZMLM88(request: Request):
                 pass
 
 
+def _used_chipsZMLM88() -> list[str]:
+    """表里已经填过的芯片型号（去重、按出现先后）。新品类没有候选表时拿它顶上。"""
+    out: list[str] = []
+    seen: set[str] = set()
+    try:
+        with LOCK:
+            wb = _open_wbZMLM88()
+            try:
+                ws = _pick_sheetZMLM88(wb)
+                for g in _parse_groupsZMLM88(ws):
+                    col = next((c for c in g.get("columns") or [] if c.get("key") == "mcu"), None)
+                    if not col:
+                        continue
+                    for r in g.get("rows") or []:
+                        v = str((r.get("values") or {}).get(col["letter"]) or "").strip()
+                        if v and v.lower() not in seen:
+                            seen.add(v.lower())
+                            out.append(v)
+                            if len(out) >= 200:
+                                return out
+            finally:
+                try:
+                    wb.close()
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    return out
+
+
 @app.get("/api/chip-list")
 def api_chip_listZMLM88(kind: str = "hs"):
     r"""芯片候选（网页「芯片」格的下拉用）。
@@ -1676,7 +1707,82 @@ def api_chip_listZMLM88(kind: str = "hs"):
             currentZMLM88 = ""
         return {"ok": True, "kind": "hs", "chips": chips, "current": currentZMLM88,
                 "tool": str(hisilicon.exe_path())}
-    return {"ok": True, "kind": kind, "chips": [], "current": ""}
+    # esp / stm / gen：把表里已经用过的型号给出去。新建的品类（gen）没有自己的候选表，
+    # 至少能从「别处用过的型号」里挑；格子本来就允许直接敲型号，这里只是省打字。
+    return {"ok": True, "kind": kind, "chips": _used_chipsZMLM88(), "current": ""}
+
+
+# ---------------------------------------------------------------- 烧录程序登记（SQLite）
+# 表格（xlsx）是记录的主源，这里只存「哪个品类用哪个本地 exe」。库文件 data\tools.db。
+# 上传的 exe 落在 tools\<品类>\ 下；解析顺序：本表登记 → 环境变量 → 代码里的默认路径。
+
+@app.get("/api/tools")
+def api_tools_listZMLM88():
+    """本地烧录程序清单：谁登记了、路径还在不在、sha256 是多少。"""
+    try:
+        toolsdb.init()
+    except Exception as exc:
+        raise HTTPException(500, f"打不开登记表（{toolsdb.db_path()}）：{exc}")
+    return {"ok": True, "db": str(toolsdb.db_path()), "dir": str(toolsdb.exe_dir()),
+            "drivers": list(toolsdb.DRIVERS), "tools": toolsdb.list_tools()}
+
+
+@app.post("/api/tools")
+async def api_tools_uploadZMLM88(request: Request, vendor: str = "", driver: str = "",
+                                 name: str = "", editor: str = ""):
+    """上传一个烧录程序，登记进 data\\tools.db（只存路径 + sha256，不碰表格）。
+
+    原始字节当请求体，跟附件上传一样免装 python-multipart：
+        POST /api/tools?vendor=XuanYuan&driver=generic&name=loader.exe   body=exe 内容
+
+    注意：登记的是「会被启动的本地程序」。服务默认只监听 127.0.0.1，
+    网页上会显示 sha256，自己核对是不是同一份文件。
+    """
+    fname = name or request.query_params.get("filename") or ""
+    raw = await request.body()
+    if len(raw) > 512 * 1024 * 1024:
+        raise HTTPException(400, "文件超过 512MB")
+    try:
+        item = toolsdb.save_exe(vendor, fname, raw, driver=driver, editor=editor)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except OSError as exc:
+        raise HTTPException(500, f"写不进 tools 目录：{exc}")
+    _auditZMLM88({"action": "tools_upload", "vendor": vendor, "driver": item.get("driver"),
+                  "path": item.get("exe_path"), "sha256": item.get("sha256"),
+                  "size": item.get("size_bytes"), "editor": editor or None,
+                  "ip": request.client.host if request.client else None})
+    return {"ok": True, "tool": item}
+
+
+@app.post("/api/tools/register")
+async def api_tools_registerZMLM88(request: Request):
+    """登记一个已经在本机的 exe（不复制文件），比如已经装在 sdk\\ 下的那套厂商工具。
+
+        {"vendor": "XuanYuan", "driver": "generic", "exe_path": "D:\\x\\loader.exe"}
+    """
+    body = await request.json()
+    try:
+        item = toolsdb.register_path(body.get("vendor") or "", body.get("exe_path") or "",
+                                     driver=body.get("driver") or "",
+                                     source="manual", editor=str(body.get("editor") or ""))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    _auditZMLM88({"action": "tools_register", "vendor": item.get("vendor"),
+                  "driver": item.get("driver"), "path": item.get("exe_path"),
+                  "sha256": item.get("sha256"), "editor": body.get("editor") or None,
+                  "ip": request.client.host if request.client else None})
+    return {"ok": True, "tool": item}
+
+
+@app.delete("/api/tools")
+def api_tools_deleteZMLM88(vendor: str = "", driver: str = "", editor: str = ""):
+    """取消登记。只删表里的记录，不删 exe 文件（免得误伤 sdk\\ 下的原装工具）。"""
+    if not toolsdb.remove(vendor, driver):
+        raise HTTPException(404, "没有这条登记")
+    _auditZMLM88({"action": "tools_delete", "vendor": vendor, "driver": driver or None,
+                  "editor": editor or None})
+    return {"ok": True}
 
 
 @app.get("/api/groups")

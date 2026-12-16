@@ -13,7 +13,7 @@
 <meta name="generator" content="zmlm88 firmware record table">
 <meta name="copyright" content="Copyright (c) 2026 zmlm88. All rights reserved. See LICENSE.">
 <title>ModuleChipFirmwareVersionFlashingAssistant</title>
-<link rel="stylesheet" href="/static/style.css?v=20261210z57">
+<link rel="stylesheet" href="/static/style.css?v=20261216z62">
 </head>
 <body>
 
@@ -39,6 +39,7 @@
         <button id="btnHistory" role="menuitem">历史备份</button>
         <button id="btnDownload" role="menuitem">下载 xlsx</button>
         <button id="btnAddGroup" role="menuitem" title="在表尾加一个新品类（照最后一个品类的样式）">新增品类</button>
+        <button id="btnTools" role="menuitem" title="给某个品类登记/更换本地烧录程序（exe），路径记进 data\tools.db">烧录程序</button>
         <div class="msep"></div>
         <div class="mrow">
           <span class="mlabel">语言</span>
@@ -77,7 +78,7 @@
 
 <div class="foot">
   双击或 F2 编辑 · Enter 确认并下移 · Shift+Enter 换行 · Tab 向右 · Ctrl+S 保存 · Ctrl+Z 撤销 · 点「注入」列的圆点选中该行后「注入到编程器」 · 按住品类名／表头行／左边行号，把整段拖到别的品类上/下
-  <a class="ver" id="appVer" title="当前版本">v1.5.7</a>
+  <a class="ver" id="appVer" title="当前版本">v1.6.0</a>
 </div>
 
 <!-- 任务详情：只读。网页只负责唤出软件并按行填好，注入在厂商工具里手动点 -->
@@ -103,6 +104,32 @@
   </div>
 </div>
 
+<!-- 烧录程序登记：表里的品类对应哪个本地 exe（只存路径，存进 data\tools.db） -->
+<div class="modal" id="toolsModal" hidden>
+  <div class="panel">
+    <h3><span>烧录程序</span><button id="toolsClose">关闭</button></h3>
+    <div class="tools-note">给某个品类登记它的本地 exe。注入时按「本表登记 → .env → sdk\ 默认」找工具；这里的记录只存路径，不动表格里的数据。</div>
+    <div id="toolsList">加载中…</div>
+    <div class="tools-add">
+      <div>
+        <b>登记一个新 exe</b>
+        <div class="tools-dim">品类取表里的品类名；类型不确定就留「自动」。</div>
+      </div>
+      <div class="tools-add-row">
+        <select id="toolVendorSel"></select>
+        <select id="toolDriverSel">
+          <option value="">自动 / auto</option>
+          <option value="esp">乐鑫 esp</option>
+          <option value="hs">海思 hs</option>
+          <option value="stm32">STM32</option>
+          <option value="generic">通用 generic</option>
+        </select>
+        <button id="toolUpload" class="mini">选择 exe 上传</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <!-- 点「注入到编程器」后：本机唤出烧录软件并按选中行填好配置（不写设备） -->
@@ -119,10 +146,12 @@
   </div>
 </div>
 
-<script src="/static/i18n.js?v=20261210z57"></script>
-<script src="/static/app.js?v=20261210z57"></script>
-<script src="/static/adslot.js?v=20261210z57"></script>
+<script src="/static/i18n.js?v=20261216z62"></script>
+<script src="/static/app.js?v=20261216z62"></script>
+<script src="/static/adslot.js?v=20261216z62"></script>
 <!-- 上传附件用的隐藏文件选择框：选完就上传，直接落进本机 data\firmware 目录 -->
 <input type="file" id="hexFile" hidden accept=".hex,.hex16,.bin,.mot,.s19,.srec,.elf,.img,.fwpkg,.hbin,.hnv,.cfg,.xwcfg,.zip,.7z,.rar,.txt,.pdf">
+<!-- 登记烧录程序用的隐藏文件选择框 -->
+<input type="file" id="toolExe" hidden accept=".exe,.bat,.cmd,.com">
 </body>
 </html>

@@ -14,7 +14,10 @@
     乐鑫 ESP32 / ESP8266   → app.espflash    (Flash Download Tool)
     华为海思               → app.hisilicon   (BurnTool)
     STM32                  → app.stcubeprog  (STM32CubeProgrammer)
-    其它芯片               → 没有可用通道，直接返回「请联系作者」
+    其它芯片               → 先查本地登记表（data\tools.db）有没有它的 exe，再给对应的话术
+
+工具路径不再只靠代码里的默认值：网页「烧录程序」登记过的 exe 优先，其次环境变量，
+最后才用内置的 sdk\\ 相对路径（见 app/toolsdb.py）。
 
 明确不做（也不应该有）的事情：擦除镜像、改 OptionBytes、改写保护、改次数限制。
 
@@ -150,6 +153,35 @@ def runZMLM88(job: dict) -> dict:
                                     timeout=int(os.getenv("ZMLM88_STM32_TIMEOUT", "120")))
 
     mcu = str(job.get("mcu") or "").strip()
+    vendor = str(job.get("group") or "").strip()
+
+    # 兜底前先问一下登记表（data\tools.db）：这个品类到底有没有登记过本地 exe？
+    # 有登记和没登记，该做的事完全不同 —— 别一律丢一句「没有通道」了事。
+    try:
+        from . import toolsdb
+        hit = toolsdb.get(vendor) if vendor else None
+    except Exception:
+        hit = None
+    if hit and not hit.get("exists"):
+        return {"status": "failed", "elapsed": 0.0, "tail": "",
+                "message": M(job,
+                            f"「{vendor}」登记的烧录程序不在了：{hit.get('exe_path')}\n"
+                            f"在网页「烧录程序」里重新传一次。",
+                            f"The tool registered for \"{vendor}\" is gone: {hit.get('exe_path')}\n"
+                            f"Upload it again under Tools in the web UI.")}
+    if hit:
+        name = Path(str(hit.get("exe_path") or "")).name
+        return {"status": "failed", "elapsed": 0.0, "tail": "",
+                "message": M(job,
+                            f"「{vendor}」的烧录程序已经登记了（{name}），但这个品类还没有自动化通道，"
+                            f"注入得你在工具里自己选文件。{CONTACT_ZH}",
+                            f"\"{vendor}\" already has a tool registered ({name}), but this category has no "
+                            f"automation driver yet — pick the file inside the tool yourself. {CONTACT_EN}")}
+    name_hint = vendor or "这个品类"
     return {"status": "failed", "elapsed": 0.0, "tail": "",
-            "message": M(job, f"这颗芯片没有对应的烧录通道（{mcu or '芯片未填'}）。{CONTACT_ZH}",
-                        f"No flashing channel for this chip ({mcu or 'chip not filled in'}). {CONTACT_EN}")}
+            "message": M(job,
+                        f"这颗芯片没有对应的烧录通道（{mcu or '芯片未填'}）。\n"
+                        f"先在网页「更多 → 烧录程序」里给「{name_hint}」登记它的本地 exe，再点注入。{CONTACT_ZH}",
+                        f"No flashing channel for this chip ({mcu or 'chip not filled in'}).\n"
+                        f"Register the local exe for \"{name_hint}\" under More → Tools in the web UI, then press "
+                        f"Inject again. {CONTACT_EN}")}

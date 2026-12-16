@@ -47,8 +47,16 @@ ESP_EXE_NAME_OLD = "flash_download_tool_3.9.11.exe"      # zip 里原来的名�
 
 
 def _default_exe() -> str:
-    """乐鑫工具 exe：先看 .env，再认 sdk\\flash_download_tool\\flash_download_tool.exe，
-    退到老名字 flash_download_tool_3.9.11.exe；都没有就把新名字报出去（报错信息更好读）。"""
+    """乐鑫工具 exe：网页「烧录程序」里登记的优先，其次 .env，
+    再认 sdk\\flash_download_tool\\flash_download_tool.exe，退到老名字
+    flash_download_tool_3.9.11.exe；都没有就把新名字报出去（报错信息更好读）。"""
+    try:
+        from . import toolsdb
+        hit = toolsdb.resolve_path(driver="esp")     # data\tools.db 里网页登记的那条
+        if hit:
+            return str(hit)
+    except Exception:
+        pass
     env = os.getenv("ZMLM88_ESP_TOOL_EXE") or ""
     if env:
         return env

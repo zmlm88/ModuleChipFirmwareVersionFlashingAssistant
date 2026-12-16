@@ -90,7 +90,15 @@ def _k32():
 # ------------------------------------------------------------------ 路径 / 配置
 
 def exe_path() -> Path:
-    """先看 .env 的 ZMLM88_STM32_GUI，再退回相对路径 sdk\\stm32cubeprog\\bin\\。"""
+    """网页「烧录程序」里登记的优先，其次 .env 的 ZMLM88_STM32_GUI，
+    最后退回相对路径 sdk\\stm32cubeprog\\bin\\。"""
+    try:
+        from . import toolsdb
+        hit = toolsdb.resolve_path(driver="stm32")   # data\tools.db 里网页登记的那条
+        if hit:
+            return hit
+    except Exception:
+        pass
     env = (os.getenv("ZMLM88_STM32_GUI") or "").strip().strip('"')
     if env:
         p = Path(env).expanduser()
