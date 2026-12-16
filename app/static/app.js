@@ -1284,6 +1284,40 @@ function applyValue(ref, val) {
   scheduleSaveZMLM88();
 }
 
+/* 选中一格按 Ctrl+C：把这一格的值放进剪贴板。
+   页面里没有真正的文本选区（格子是画出来的），不给这一步的话浏览器复制的是空，
+   芯片型号想抄到「-Device」那类输入框里就抄不动。 */
+function copySelZMLM88() {
+  const ref = state.sel;
+  if (!ref) return false;
+  const d = state.cells[ref];
+  const val = d && d.v !== null && d.v !== undefined ? String(d.v) : "";
+  if (!val) { toast(say("这一格是空的，没有可复制的")); return true; }
+  const put = txt => {
+    // 先走 execCommand：一次真实按键就是用户手势，不弹权限框，Chromium / Edge 都照办。
+    // 拿不到才退回 async clipboard API（有的环境会弹「允许写剪贴板」）。
+    const byExec = () => {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    };
+    if (byExec()) return Promise.resolve();
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt);
+    return Promise.reject(new Error("no clipboard"));
+  };
+  put(val).then(
+    () => toast(sayf("已复制 {ref}：{val}", { ref, val })),
+    () => toast(say("复制失败：浏览器没让写剪贴板")));
+  return true;
+}
+
 function undo() {
   const item = state.undo.pop();
   if (!item) { toast("没有可撤销的操作"); return; }
@@ -2640,6 +2674,11 @@ function bind() {
 
   document.addEventListener("paste", ev => {
     if (state.edit) return;
+    // 焦点在输入框里（J-Link 配置、上传命名、弹窗里任何 input）时，粘贴归那个输入框，
+    // 表格不能再抢过去 —— 以前粘贴芯片型号会被写进下面选中的单元格，看起来就是「贴不进去」。
+    const t = ev.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (ev.target && ev.target.closest && ev.target.closest("dialog[open], .modal:not([hidden])")) return;
     if (!state.sel) return;
     const text = (ev.clipboardData || window.clipboardData).getData("text/plain");
     if (!text) return;
@@ -2667,6 +2706,13 @@ function bind() {
       ev.preventDefault();
       if (!state.edit) redo();
       return;
+    }
+    if (mod && key === "c") {
+      const tg = ev.target && ev.target.tagName;
+      // 焦点在输入框 / 单元格编辑器里时，复制归它自己
+      if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT" ||
+          (ev.target && ev.target.isContentEditable)) return;
+      if (copySelZMLM88()) { ev.preventDefault(); return; }
     }
     if (state.edit) return;
     if (ev.key === "Escape" && !$("#flashModal").hidden) {

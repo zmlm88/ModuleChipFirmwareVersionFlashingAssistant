@@ -186,8 +186,8 @@
       "(STM32 / ESP32-…), one header row above it (chip / firmware file / time), records below.",
 
     /* 底部提示 */
-    "双击或 F2 编辑 · Enter 确认并下移 · Shift+Enter 换行 · Tab 向右 · Ctrl+S 保存 · Ctrl+Z 撤销 · 点「注入」列的圆点选中该行后「注入到编程器」 · 按住品类名／表头行／左边行号，把整段拖到别的品类上/下":
-      "Double-click or F2 to edit · Enter commits and moves down · Shift+Enter newline · Tab right · Ctrl+S save · Ctrl+Z undo · click the dot in the Inject column to select a row, then Inject to programmer · hold the category name / header row / row numbers to drag the whole block",
+    "双击或 F2 编辑 · Enter 确认并下移 · Shift+Enter 换行 · Tab 向右 · Ctrl+S 保存 · Ctrl+Z 撤销 · Ctrl+C 复制选中格 · 点「注入」列的圆点选中该行后「注入到编程器」 · 按住品类名／表头行／左边行号，把整段拖到别的品类上/下":
+      "Double-click or F2 to edit · Enter commits and moves down · Shift+Enter newline · Tab right · Ctrl+S save · Ctrl+Z undo · Ctrl+C copies the selected cell · click the dot in the Inject column to select a row, then Inject to programmer · hold the category name / header row / row numbers to drag the whole block",
 
     /* 烧录任务弹窗 */
     "烧录任务": "Flashing job",
@@ -313,6 +313,9 @@
       "Delete record {row} in \"{name}\"?\n\nA backup is taken before saving; you can restore it from Backups.",
     "删除整个品类「{name}」？\n\n会连同表头一起删掉 {total} 行（{n} 条记录）。\n它在「烧录程序」里的登记（data\\tools.db）会一起清掉；上传的 exe 副本也删，指向 Program Files 那种外部路径不动。\n保存前会自动备份，误删可从「历史备份」找回。":
       "Delete the whole category \"{name}\"?\n\nIt deletes {total} rows including the header ({n} records).\nIts entry in the Tools registry (data\\tools.db) is removed too, along with the uploaded exe copy; a path pointing outside (e.g. Program Files) is left alone.\nA backup is taken before saving; you can restore it from Backups.",
+    "这一格是空的，没有可复制的": "This cell is empty - nothing to copy",
+    "已复制 {ref}：{val}": "Copied {ref}: {val}",
+    "复制失败：浏览器没让写剪贴板": "Copy failed: the browser refused clipboard access",
     "（登记表里那条也清了）": " (its registry entry is gone too)",
     "，登记表里那些也清了": " - their registry entries are gone too",
     "品类改名「{from}」→「{to}」，烧录程序登记也跟着改了":

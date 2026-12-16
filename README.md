@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.7.1**
+**English** · [中文](README.zh-CN.md) · Version **v1.7.2**
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
@@ -292,9 +292,13 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.7.1** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.7.2** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.7.2** (2026-12-16): pasting into a field on the J-Link settings page (Chip model / -Device and
+  friends) no longer gets swallowed by the sheet - it used to land in whichever cell you had selected;
+  and Ctrl+C on a selected cell copies its value, which never worked because the grid has no real text
+  selection.
 - **1.7.1** (2026-12-16): deleting a category (whole-section Delete, or a bulk delete that empties a
   section) now also drops its entry in `data\tools.db` and the uploaded exe copy, so no orphan record is
   left behind; renaming a category in the sheet moves its registration and copy folder along.

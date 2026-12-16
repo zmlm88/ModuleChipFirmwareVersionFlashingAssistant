@@ -6,6 +6,20 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.2 (2026-12-16)
+
+Copying a chip model into the `-Device` field, in both directions.
+
+- **Paste no longer gets stolen by the sheet**: the page-level paste handler used to write into the
+  currently selected cell no matter where the focus was, so pasting a model into Chip model / `-Device`
+  on the J-Link settings page left the input empty and dropped the text into the grid. Paste now
+  belongs to the control that has focus (any input, textarea, select or popup).
+- **Ctrl+C works on a selected cell**: the grid draws its cells, so there was never a real text
+  selection to copy - pressing Ctrl+C copied nothing. A selected cell now goes to the clipboard
+  (`execCommand` first, so no permission prompt; the async clipboard API as a fallback) with a
+  "Copied C22: PY32F030x4" toast.
+- The keyboard hint at the bottom mentions Ctrl+C.
+
 ## 1.7.1 (2026-12-16)
 
 Deleting a category, or renaming one, no longer leaves a registry record with no category behind it.
