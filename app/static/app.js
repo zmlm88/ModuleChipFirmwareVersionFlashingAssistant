@@ -1758,7 +1758,7 @@ async function wakeFlasherZMLM88() {
   // 先看这个品类的烧录程序配没配：没配就把配置页弹出来并停下，行里空不空都先不追究
   //（品类名来自这一段的分组，跟芯片填没填无关；后端也会拦，这里先一步说清）
   const vendorName = (grp && grp.name) || info.group || "";
-  if (!(await ensureToolZMLM88(vendorName, { once: false }))) return;
+  if (!(await ensureToolZMLM88(vendorName))) return;
 
   if (!info.mcu) {
     // 整行都空着（新加品类时最常见）跟「填了别的、只漏了芯片」不是一回事，话分开说。
@@ -1968,7 +1968,6 @@ const DRIVER_CN = { esp: "乐鑫 esp", hs: "海思 hs", stm32: "STM32", generic:
 /* 每个品类的烧录程序就绪状态（后端 /api/tools/status 给），本页缓存一份：
    选行、点注入都要用，没必要每次都问一遍。上传/取消登记后置空重取。 */
 let toolsStatusZMLM88 = null;
-const toolsPopZMLM88 = new Set();        // 这一页已经为哪些品类自动弹过配置页
 
 async function loadToolsStatusZMLM88(force) {
   if (toolsStatusZMLM88 && !force) return toolsStatusZMLM88;
@@ -1992,15 +1991,16 @@ async function toolStatusOfZMLM88(vendor) {
 }
 
 /* 这个品类没有可用的烧录程序就把配置页弹出来，别让人对着一条 toast 猜该去哪儿。
-   once=true（选行时）同一品类本页只弹一次，点注入时一律弹。返回 false 表示没配好。 */
-async function ensureToolZMLM88(vendor, opts) {
+   每次点都弹（选行、点注入、再点还是弹）；只有配置页本来就开着、停在同一品类上时不重复渲染。
+   返回 false 表示没配好。 */
+async function ensureToolZMLM88(vendor) {
   const name = String(vendor || "").trim();
   if (!name) return true;
   const st = await toolStatusOfZMLM88(name);
   if (st && st.ready) return true;
-  const once = !!(opts && opts.once);
-  if (once && toolsPopZMLM88.has(name.toLowerCase())) return false;
-  toolsPopZMLM88.add(name.toLowerCase());
+  const modal = $("#toolsModal");
+  const sel = $("#toolVendorSel");
+  if (modal && !modal.hidden && sel && sel.value === name) return false;   // 已经开着同一条，别闪
   const why = st && st.registered
     ? sayf("「{vendor}」登记的烧录程序不在了：{path}\n在下面重新传一次，登记好了再点「注入到编程器」。",
            { vendor: name, path: (st && st.path) || "" })
@@ -2085,7 +2085,6 @@ async function uploadToolZMLM88(file) {
     if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
     toast(sayf("已登记「{vendor}」的烧录程序", { vendor }));
     toolsStatusZMLM88 = null;                    // 状态变了，缓存作废
-    toolsPopZMLM88.delete(vendor.toLowerCase());
     const hint = $("#toolsHint");
     if (hint) { hint.textContent = ""; hint.hidden = true; }
     await renderToolsZMLM88();
@@ -2255,7 +2254,6 @@ function bind() {
                   "&editor=" + encodeURIComponent(editorName()), "DELETE");
         toast("已取消登记");
         toolsStatusZMLM88 = null;                // 状态变了，缓存作废
-        toolsPopZMLM88.delete(vendor.toLowerCase());
         await renderToolsZMLM88();
       } catch (err) {
         toast(say("取消失败：") + (err.message || err), 6000);
@@ -2388,7 +2386,7 @@ function bind() {
       radio.checked = true;
       // 选中即检查：这个品类没配烧录程序就把配置页弹出来（同一品类本页只弹一次）
       const g = groupOfRowZMLM88(r);
-      if (g && g.name) ensureToolZMLM88(g.name, { once: true });
+      if (g && g.name) ensureToolZMLM88(g.name);
       return;
     }
     // 分组视图：删掉一条记录
@@ -2423,7 +2421,7 @@ function bind() {
         } else {
           selectRow(Number(tr.dataset.r));
           const g = groupOfRowZMLM88(Number(tr.dataset.r));
-          if (g && g.name) ensureToolZMLM88(g.name, { once: true });
+          if (g && g.name) ensureToolZMLM88(g.name);
         }
       }
       return;

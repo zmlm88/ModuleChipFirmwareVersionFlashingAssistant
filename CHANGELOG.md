@@ -6,6 +6,17 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.6.2 (2026-12-16)
+
+The Tools panel now opens on every attempt, not once per page load. v1.6.1 suppressed repeat pops
+for the same category so they would not interrupt typing; that read as "the second click does
+nothing", which is worse than the interruption it avoided.
+
+- Selecting a row, pressing Inject, or selecting the row again after closing the panel all open
+  Tools on that category while it still has no usable flasher.
+- The only case that still does nothing extra is the panel already being open on that same
+  category — no re-render, no second toast.
+
 ## 1.6.1 (2026-12-16)
 
 Selecting a row is now also a check: when that category has no flasher yet, the Tools panel opens on

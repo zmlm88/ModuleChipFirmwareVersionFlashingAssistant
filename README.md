@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.6.1**
+**English** · [中文](README.zh-CN.md) · Version **v1.6.2**
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
@@ -149,8 +149,8 @@ is the intended behaviour, not a bug: nothing should launch a program you did no
 
 You do not have to remember to do this first: selecting a row and pressing Inject both ask
 `GET /api/tools/status` for that category, and when nothing usable is registered the Tools panel
-opens on that category with a line saying what is missing. Selecting only pops once per category
-per page load, so it does not interrupt while you type the row in.
+opens on that category with a line saying what is missing. The panel opens every time - selecting a row,
+pressing Inject, or selecting the row again after closing it.
 
 What the registry does **not** do: it only stores the exe path. A category registered as `generic`
 is launched with the firmware path, but the file is not ticked and no buttons are pressed — filling
@@ -255,9 +255,10 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.6.1** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.6.2** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.6.2** (2026-12-16): the Tools panel opens on every attempt while a category has no flasher.
 - **1.6.1** (2026-12-16): selecting a row or pressing Inject now checks the tool first — if the
   category has no usable flasher, the Tools panel opens on it instead of ending in an error line.
 - **1.6.0** (2026-12-16): a category the code does not know can now be pointed at its own flasher.
