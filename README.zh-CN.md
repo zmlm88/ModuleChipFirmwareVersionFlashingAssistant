@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-[English](README.md) · **中文** · 版本 **v1.7.5**
+[English](README.md) · **中文** · 版本 **v1.7.6**
 
 一个跑在 Windows 上的固件版本表。表格就是数据库，点一下行，对应的厂商烧录工具自己弹出来，
 文件路径、下载行号和偏移地址已经填好。**单机、单进程、端口 9494** —— 不装数据库服务端、
@@ -276,15 +276,35 @@ Skill：skills/zmlm88-firmware-flashing-assistant/   (SKILL.md + references/)
 ```
 
 把那个文件夹复制到客户端读的 skill 目录（Claude Code：`~/.claude/skills/`；通用：
-`~/.agents/skills/`；豆包办公：`<workspace>/.user_skills/`）。要发布到 Smithery：`npm i -g
+`~/.agents/skills/`；豆包办公：`<workspace>/.user_skills/`）。
+
+### 各家 AI 工具装哪儿
+
+| 工具 | 技能目录 / 导入方式 |
+|---|---|
+| 豆包办公（工作台） | `<workspace>\.user_skills\zmlm88-firmware-flashing-assistant\` |
+| Codex（CLI / IDE / App） | 用户级 `~/.agents/skills/`；旧的 `~/.codex/skills/` 也认 |
+| WorkBuddy | 技能页 →「+ 添加技能」→「上传技能」，选这个目录或它的 zip，装完重启客户端 |
+| Claude Code | `~/.claude/skills/` |
+| VS Code Copilot | 项目级 `.github/skills/` |
+
+三条共同前提：Agent 必须跑在这台电脑上（服务在 `127.0.0.1:9494`，xlsx 和烧录工具都在本机，
+纯云端的对话框够不到这个地址）；`SKILL.md` 里每条路径都相对克隆目录，装完得告诉 Agent 克隆
+在哪儿；技能不带 `app\` 和 `sdk\`，所以先得跑过一次 `install.bat`。
+
+技能描述里带了中文触发词（烧录助手、固件烧录工具、烧录记录表、注入到烧录程序、J-Link 烧录），
+中文客户端可以直接按这些词命中，不必再记英文的类目名。
+
+要发布到 Smithery：`npm i -g
 @smithery/cli` → `smithery auth login` → `smithery skill publish
 skills/zmlm88-firmware-flashing-assistant --namespace <你的用户名>`。skillsmp.com 会自动抓公开
 仓库里的 `SKILL.md`，推上去之后不用做别的。
 
 ## 版本
 
-当前 **v1.7.5** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
+当前 **v1.7.6** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
 
+- **1.7.6**（2026-12-17）：Skill 的 `description` 补上中文触发词（烧录助手 / 固件烧录工具 / 烧录记录表 / 注入到烧录程序 / J-Link 烧录 / 端口 9494 的本地烧录页面），中文 AI 客户端按这些词就能命中，不再只认英文描述；README 增「各家 AI 工具装哪儿」——豆包办公、Codex、WorkBuddy、Claude Code、VS Code Copilot 各自读哪个目录，连同「必须跑在本机」「必须先过 `install.bat`」两条前提。代码无改动。
 - **1.7.5**（2026-12-17）：J-Link 通道补上「设备库」这层 —— 注入前先用 `ExpDevList` 导出的设备表核对型号（认不出就直接说烧不了，不再等一趟空跑），型号按库里的原拼写下发（`PY32F030x4` → `PY32F030X4`），芯片下拉能按前缀列出设备库里的同族型号（新接口 `GET /api/jlink/devices`）；`-NoGui` 改成实测决定（V7.84f 认、V6.32g 不认），`-USB` 仍然一律不传。
 
 - **1.7.4**（2026-12-17）：修掉 J-Link 注入时报的 `Save failed: Cannot read properties of undefined (reading 'mcu')` —— 1.7.3 把残缺上下文交给确认页，点「保存并注入」后参数写进了库但任务根本没发出去（`info` 是空的）；顺带去掉 `-USB` / `-NoGui`，这两个参数 J-Link Commander V6.32g 不认，会让命令行解析直接失败。

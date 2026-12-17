@@ -6,6 +6,22 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.6 (2026-12-17)
+
+Documentation only; not a line of code changed. The skill's `description` was English end to end,
+which meant a Chinese-language client could not tell that this skill is the flashing assistant -
+installed, but never picked. The description now carries Chinese trigger words (烧录助手 /
+固件烧录工具 / 烧录记录表 / 芯片型号记录 / 注入到烧录程序 / J-Link 烧录 / the local page on port
+9494).
+
+The README gained a table under "As an Agent Skill" for where each AI tool reads a skill from:
+Doubao Office `<workspace>\.user_skills\`, Codex user scope `~/.agents/skills/` (the older
+`~/.codex/skills/` is still read), WorkBuddy through its Skills page with a folder or zip upload
+plus a client restart, Claude Code `~/.claude/skills/`, VS Code Copilot project scope
+`.github/skills/`. Plus the three rules that decide whether any of it works: the agent has to run
+on this machine (a cloud-only chat cannot reach `127.0.0.1:9494`), it has to be told where the
+clone is, and `install.bat` has to have run once.
+
 ## 1.7.5 (2026-12-17)
 
 The J-Link channel learned about J-Link's device database: whether the part is known, how it is

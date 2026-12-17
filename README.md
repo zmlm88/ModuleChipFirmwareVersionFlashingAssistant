@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.7.5**
+**English** · [中文](README.zh-CN.md) · Version **v1.7.6**
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
@@ -321,16 +321,34 @@ Nothing is flashed without my confirmation - I pick the row.
 ```
 
 Copy the folder into the skill directory your client reads (Claude Code: `~/.claude/skills/`;
-generic: `~/.agents/skills/`; Doubao Office: `<workspace>/.user_skills/`). Publishing: `npm i -g
+generic: `~/.agents/skills/`; Doubao Office: `<workspace>/.user_skills/`).
+
+### Where each AI tool looks for a skill
+
+| Tool | Directory / import route |
+|---|---|
+| Doubao Office (workbench) | `<workspace>\.user_skills\zmlm88-firmware-flashing-assistant\` |
+| Codex (CLI / IDE / App) | user scope `~/.agents/skills/`; the older `~/.codex/skills/` is still read |
+| WorkBuddy | Skills page -> "+ Add skill" -> "Upload skill", pick the folder or a zip of it, then restart the client |
+| Claude Code | `~/.claude/skills/` |
+| VS Code Copilot | project scope `.github/skills/` |
+
+Three rules apply to all of them: the agent has to run on this machine (the service is on
+`127.0.0.1:9494` and both the xlsx and the flashing tools are local, so a cloud-only chat cannot
+reach it); every path in `SKILL.md` is relative to the clone, so the agent has to be told where the
+clone is; and the skill carries no `app\` or `sdk\`, so `install.bat` has to have run once.
+
+Publishing: `npm i -g
 @smithery/cli` → `smithery auth login` → `smithery skill publish
 skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp.com crawls
 `SKILL.md` in public repositories, so nothing else is needed after pushing.
 
 ## Version
 
-Currently **v1.7.5** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.7.6** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.7.6** (2026-12-17): the skill description now carries Chinese trigger words (烧录助手, 固件烧录工具, 烧录记录表, 注入到烧录程序, J-Link 烧录, the local page on port 9494), so Chinese-language clients actually match it instead of needing the English wording; the README gained a table of where each AI tool reads a skill from - Doubao Office, Codex, WorkBuddy, Claude Code, VS Code Copilot - plus the three rules that decide whether it works at all. No code change.
 - **1.7.5** (2026-12-17): the J-Link channel now works against J-Link's own device database - the
   model is checked against the `ExpDevList` export before a write (an unknown part is refused up
   front instead of failing after a full round), `-Device` is sent with the database spelling
