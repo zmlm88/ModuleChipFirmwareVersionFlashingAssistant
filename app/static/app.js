@@ -1846,8 +1846,10 @@ async function wakeFlasherZMLM88() {
   const ctx = { row, info, grp, vendorName, isEsp, isHs, isJlink, imageNo, rowHex };
   // J-Link 是命令行，点下去就是真烧，跟另外三条「只填参数等人点开始」的通道不是一回事：
   // 先把参数页当确认页弹出来（写着这一行、这个固件、会执行什么），人点「保存并注入」才真写。
+  // 注意 ctx 要整个带过去：确认页点保存后要拿同一份上下文接着发起任务（只传 row/chip 会缺 info）。
   if (isJlink) {
-    await openJlink(vendorName, { row, chip: info.mcu, file: (rowHex || "").replace(/^hex\//, "") });
+    await openJlink(vendorName,
+      Object.assign({}, ctx, { chip: info.mcu, file: (rowHex || "").replace(/^hex\//, "") }));
     return;
   }
   await startInjectZMLM88(ctx);
@@ -1855,6 +1857,10 @@ async function wakeFlasherZMLM88() {
 
 /* 真正发起注入：J-Link 走 mode=inject（后端直接擦写），其余三条只填参数（mode=prepare）。 */
 async function startInjectZMLM88(ctx) {
+  if (!ctx || !ctx.info) {                 // 上下文丢了就别硬往下走，报清楚比抛 TypeError 好
+    toast(say("注入上下文丢了，请重新点一次「注入到编程器」"), 6000);
+    return;
+  }
   const { row, info, isEsp, isHs, isJlink, imageNo, rowHex } = ctx;
   flashBarShow("正在唤出烧录软件…",
     "第 " + row + " 行　芯片 " + info.mcu + "　" + (imageNo === null ? "" : "镜像号 " + imageNo + "　") +
@@ -2177,8 +2183,10 @@ async function uploadToolZMLM88(file) {
 /* ------------------------------------------------------------ J-Link 参数
 
    JLink.exe 是命令行的，注入时由后端拼成一次调用：
-       JLink.exe -Device <型号> -USB <n> -If <SWD> -Speed <auto> -AutoConnect 1 -NoGui 1 \
-                 -ExitOnError 1 -CommanderScript <临时脚本>
+       JLink.exe -Device <型号> -If <SWD> -Speed <auto> -AutoConnect 1 -ExitOnError 1 \
+                 -CommanderScript <临时脚本>
+   -USB / -NoGui 不传：手上这份 J-Link Commander（V6.32g）把它们当未知参数，直接
+   "Unknown command line option" 退出，压根走不到连接那一步。
    临时脚本内容固定是  r / h / loadfile "<固件>" / r / g / q，由后端按固件路径现写、跑完就删，
    人不用准备 .jlink 文件。这个弹窗改的就是上面那几个参数，存在 data\tools.db 的 opts 里。 */
 
@@ -2192,11 +2200,9 @@ function jlinkOptsFromForm() {
   const chk = id => !!($(id) || {}).checked;
   return {
     device: val("#jlinkDevice"),
-    usb: val("#jlinkUsb") || "0",
     interface: val("#jlinkIf") || "SWD",
     speed: val("#jlinkSpeed") || "auto",
     autoconnect: chk("#jlinkAutoConnect") ? 1 : 0,
-    nogui: chk("#jlinkNoGui") ? 1 : 0,
     exitonerror: chk("#jlinkExitOnError") ? 1 : 0,
   };
 }
@@ -2204,9 +2210,9 @@ function jlinkOptsFromForm() {
 /* 预览：跟前端无关，纯文本拼一遍，让人看清到底会执行什么 */
 function renderJlinkPreview() {
   const o = jlinkOptsFromForm();
-  const flags = [o.autoconnect ? "-AutoConnect 1" : "", o.nogui ? "-NoGui 1" : "",
+  const flags = [o.autoconnect ? "-AutoConnect 1" : "",
                  o.exitonerror ? "-ExitOnError 1" : ""].filter(Boolean).join(" ");
-  const cmd = "JLink.exe -Device " + (o.device || "?") + " -USB " + o.usb + " -If " + o.interface +
+  const cmd = "JLink.exe -Device " + (o.device || "?") + " -If " + o.interface +
     " -Speed " + o.speed + (flags ? " " + flags : "") + ' -CommanderScript "<临时脚本>"';
   const box = $("#jlinkPreview");
   if (box) box.textContent = cmd;
@@ -2226,8 +2232,6 @@ async function openJlink(vendor, confirmCtx) {
   const o = (data && data.opts) || {};
   const dev = $("#jlinkDevice");
   if (dev) dev.value = o.device || "";
-  const usb = $("#jlinkUsb");
-  if (usb) usb.value = o.usb || "0";
   const ifSel = $("#jlinkIf");
   if (ifSel) {
     const list = (data && data.interfaces) || ["SWD", "JTAG", "FINE", "ICSP", "SPI"];
@@ -2238,7 +2242,6 @@ async function openJlink(vendor, confirmCtx) {
   if (speed) speed.value = o.speed || "auto";
   const set = (id, v) => { const el = $(id); if (el) el.checked = !!v; };
   set("#jlinkAutoConnect", o.autoconnect);
-  set("#jlinkNoGui", o.nogui);
   set("#jlinkExitOnError", o.exitonerror);
   const note = $("#jlinkNote");
   if (note) {

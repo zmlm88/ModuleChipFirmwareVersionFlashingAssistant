@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.7.3**
+**English** · [中文](README.zh-CN.md) · Version **v1.7.4**
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
@@ -166,18 +166,21 @@ that appears on that row in Tools:
 | field | flag | default |
 | --- | --- | --- |
 | Chip model (required) | `-Device` | empty - the category is not ready until it is filled |
-| USB index | `-USB` | `0` |
 | Interface | `-If` | `SWD` |
 | Speed | `-Speed` | `auto` |
-| three switches | `-AutoConnect 1` `-NoGui 1` `-ExitOnError 1` | all on |
+| two switches | `-AutoConnect 1` `-ExitOnError 1` | all on |
 
 Injecting then runs roughly this, and the temporary script is written and deleted by the service —
 you do not keep a `.jlink` file around:
 
 ```cmd
-JLink.exe -Device PY32F030x4 -USB 0 -If SWD -Speed auto -AutoConnect 1 -NoGui 1 -ExitOnError 1 ^
+JLink.exe -Device PY32F030x4 -If SWD -Speed auto -AutoConnect 1 -ExitOnError 1 ^
           -CommanderScript "%TEMP%\zmlm88_xxxx.jlink"
 ```
+
+`-USB` and `-NoGui` are deliberately not passed: J-Link Commander V6.32g treats both as unknown
+(`Unknown command line option -USB.`) and exits with code 1 before it even talks to a probe. A single
+probe does not need a USB index either.
 
 ```text
 r
@@ -292,9 +295,13 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.7.3** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.7.4** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.7.4** (2026-12-17): fixed `Save failed: Cannot read properties of undefined (reading 'mcu')`
+  on J-Link inject - 1.7.3 handed the confirmation page a trimmed context, so "Save and inject" saved
+  the options but never started a job (`info` was undefined); `-USB` / `-NoGui` are also dropped now,
+  since J-Link Commander V6.32g rejects them as unknown options.
 - **1.7.3** (2026-12-17): Inject on a J-Link category now opens the settings page itself as the
   confirmation - titled "J-Link inject - confirm", showing the row, the chip and the firmware to be
   written, with the button reading "Save and inject"; Cancel does nothing at all.

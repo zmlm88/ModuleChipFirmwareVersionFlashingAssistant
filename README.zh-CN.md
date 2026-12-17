@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-[English](README.md) · **中文** · 版本 **v1.7.3**
+[English](README.md) · **中文** · 版本 **v1.7.4**
 
 一个跑在 Windows 上的固件版本表。表格就是数据库，点一下行，对应的厂商烧录工具自己弹出来，
 文件路径、下载行号和偏移地址已经填好。**单机、单进程、端口 9494** —— 不装数据库服务端、
@@ -136,18 +136,20 @@ PY32 也一样。它是命令行工具，不用在窗口里点按钮：参数在
 | 字段 | 对应开关 | 默认 |
 | --- | --- | --- |
 | 芯片型号（必填） | `-Device` | 空 —— 不填这个品类就不算就绪 |
-| USB 序号 | `-USB` | `0` |
 | 接口 | `-If` | `SWD` |
 | 速率 | `-Speed` | `auto` |
-| 三个开关 | `-AutoConnect 1` `-NoGui 1` `-ExitOnError 1` | 全开 |
+| 两个开关 | `-AutoConnect 1` `-ExitOnError 1` | 全开 |
 
 注入时执行的就是下面这条；`-CommanderScript` 那个临时脚本由程序按固件路径现写、跑完就删，
 你不用留 `D:\fw\flash_py32.jlink` 这种文件：
 
 ```cmd
-JLink.exe -Device PY32F030x4 -USB 0 -If SWD -Speed auto -AutoConnect 1 -NoGui 1 -ExitOnError 1 ^
+JLink.exe -Device PY32F030x4 -If SWD -Speed auto -AutoConnect 1 -ExitOnError 1 ^
           -CommanderScript "%TEMP%\zmlm88_xxxx.jlink"
 ```
+
+`-USB` 和 `-NoGui` 刻意不传：J-Link Commander V6.32g 把它们当未知参数（`Unknown command line
+option -USB.`）直接以退出码 1 结束，连调试器都没开始连。单台调试器也不需要选 USB 序号。
 
 ```text
 r
@@ -256,7 +258,9 @@ skills/zmlm88-firmware-flashing-assistant --namespace <你的用户名>`。skill
 
 ## 版本
 
-当前 **v1.7.3** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
+当前 **v1.7.4** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
+
+- **1.7.4**（2026-12-17）：修掉 J-Link 注入时报的 `Save failed: Cannot read properties of undefined (reading 'mcu')` —— 1.7.3 把残缺上下文交给确认页，点「保存并注入」后参数写进了库但任务根本没发出去（`info` 是空的）；顺带去掉 `-USB` / `-NoGui`，这两个参数 J-Link Commander V6.32g 不认，会让命令行解析直接失败。
 
 - **1.7.3**（2026-12-17）：J-Link 注入前弹的是参数页本身（标题「J-Link 注入确认」，写着行号、芯片和要烧的固件，按钮「保存并注入」），不再是只有一行字的确认框；改完参数点「保存并注入」才真写芯片，「取消」什么都不做。
 - **1.7.2**（2026-12-16）：在 J-Link 配置页往「芯片型号 -Device」粘贴时，内容不会再被表格抢走写进选中的单元格；选中一格按 Ctrl+C 可以把这一格的值复制走（原来格子是画出来的，复制不到）。

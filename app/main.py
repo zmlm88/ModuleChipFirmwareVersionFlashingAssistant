@@ -52,7 +52,7 @@ if not XLSX.exists():
     if len(others) == 1:
         XLSX = others[0]
 SHEET = os.getenv("ZMLM88_SHEET", "")            # 留空 = 取第一个工作表
-APP_VERSION = "1.7.3"                              # release version - keep in step with the Version line in README
+APP_VERSION = "1.7.4"                              # release version - keep in step with the Version line in README                              # 发布版本，与 README 的 Version 一行保持一致
 PASSWORD = os.getenv("ZMLM88_PASSWORD", "")      # 非空 = 启用 HTTP Basic 认证
 USER_NAME = os.getenv("ZMLM88_USER", "zmlm88")
 BACKUP_KEEP = int(os.getenv("ZMLM88_BACKUP_KEEP", "3"))
@@ -1888,7 +1888,7 @@ async def api_tools_registerZMLM88(request: Request):
 
 @app.get("/api/tools/options")
 def api_tools_optionsZMLM88(vendor: str = "", driver: str = ""):
-    """某个品类的运行参数（目前只有 J-Link 用：-Device / -USB / -If / -Speed / 三个开关）。
+    """某个品类的运行参数（目前只有 J-Link 用：-Device / -If / -Speed / AutoConnect / ExitOnError）。
 
     网页「烧录程序」里那条 jlink 记录上的「配置」按钮就是这个接口：
     返回当前值 + 默认值 + 会真正执行的那条命令行，填完再 POST 回来。

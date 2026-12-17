@@ -6,6 +6,24 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.4 (2026-12-17)
+
+Fixed `Save failed: Cannot read properties of undefined (reading 'mcu')` on J-Link inject, and
+dropped the two options the bundled J-Link Commander does not accept.
+
+- **The inject context is no longer lost**: 1.7.3 handed only `{row, chip, file}` to the
+  confirmation page, and "Save and inject" then started the job with that trimmed object, so `info`
+  was undefined, reading `info.mcu` threw, and the outer `catch` turned it into "Save failed". The
+  options were in fact saved; no job was ever created and J-Link was never called. The
+  confirmation page now carries the full context and continues straight into the real write. If the
+  context really is missing, it says "Lost the inject context - press Inject to programmer again"
+  instead of throwing on undefined.
+- **`-USB` / `-NoGui` are not passed any more**: J-Link Commander V6.32g answers both with
+  `Unknown command line option -USB.` and exit code 1, so command-line parsing died before the probe
+  was even addressed. The command is now `JLink.exe -Device … -If … -Speed … -AutoConnect 1
+  -ExitOnError 1 -CommanderScript <temp script>`, and the settings page no longer shows the USB
+  index and `-NoGui 1` rows (stale `usb` / `nogui` keys in the db are dropped on the next save).
+
 ## 1.7.3 (2026-12-17)
 
 Injecting on a J-Link category no longer stops at a one-line `confirm()` - the settings page becomes

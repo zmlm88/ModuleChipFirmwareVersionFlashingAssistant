@@ -52,14 +52,14 @@ DRIVERS = ("esp", "hs", "stm32", "jlink", "generic")
 
 # J-Link 的烧录参数：网页上「配置」按钮改的就是这几个，存进 flasher_tool.opts（JSON）
 #   device  对应 -Device，必填（如 PY32F030x4）
-#   usb / interface / speed / autoconnect / nogui / exitonerror 对应同名开关
+#   interface / speed / autoconnect / exitonerror 对应同名开关
+#   老版本还留过 usb / nogui 两个键：-USB 和 -NoGui 这份 Commander（V6.32g）不认，
+#   现在既不显示也不传，库里的旧值原样留着不管。
 JLINK_DEFAULTS = {
     "device": "",
-    "usb": "0",
     "interface": "SWD",
     "speed": "auto",
     "autoconnect": 1,
-    "nogui": 1,
     "exitonerror": 1,
 }
 
@@ -340,10 +340,9 @@ def set_opts(vendor: str, opts: dict, driver: str = "", editor: str = "") -> dic
         if k in (opts or {}):
             clean[k] = opts[k]
     clean["device"] = str(clean.get("device") or "").strip()
-    clean["usb"] = str(clean.get("usb") or "0").strip() or "0"
     clean["interface"] = str(clean.get("interface") or "SWD").strip() or "SWD"
     clean["speed"] = str(clean.get("speed") or "auto").strip() or "auto"
-    for k in ("autoconnect", "nogui", "exitonerror"):
+    for k in ("autoconnect", "exitonerror"):
         clean[k] = 1 if clean.get(k) in (1, "1", True, "true", "on") else 0
     now = _now()
     with _conn() as conn:

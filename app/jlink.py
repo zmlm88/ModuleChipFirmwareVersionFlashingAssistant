@@ -10,8 +10,13 @@
 跟另外三条通道（乐鑫 / 海思 / ST 的图形界面自动化）不一样：J-Link 本来就是命令行的，
 所以这里不需要窗口、不需要 UIA，直接把参数拼成一次 subprocess 调用：
 
-    JLink.exe -Device PY32F030x4 -USB 0 -If SWD -Speed auto -AutoConnect 1 \\
-              -NoGui 1 -ExitOnError 1 -CommanderScript <临时 .jlink>
+    JLink.exe -Device PY32F030x4 -If SWD -Speed auto \\
+              -AutoConnect 1 -ExitOnError 1 -CommanderScript <临时 .jlink>
+
+注意：**不传 -USB 和 -NoGui**。手上这份 J-Link Commander（V6.32g，DLL V7.84f）
+把这两个当未知参数，直接 "Unknown command line option -USB." 退出（退出码 1），
+连连接都走不到。命令行接受的是 -Device / -If / -Speed / -AutoConnect /
+-ExitOnError / -CommanderScript 这几个。
 
 临时 .jlink 文件由本模块按固件路径现写，跑完就删，不需要人准备：
 
@@ -22,7 +27,7 @@
     g
     q
 
-参数（-Device / -USB / -If / -Speed / -AutoConnect / -NoGui / -ExitOnError）不写死在代码里，
+参数（-Device / -If / -Speed / -AutoConnect / -ExitOnError）不写死在代码里，
 存在 data\\tools.db 的 flasher_tool.opts 里，网页「烧录程序 → 配置」改的就是它。
 -Device 必填：J-Link 不知道芯片型号就选不了 flash 算法，所以只有填了才算就绪。
 
@@ -102,9 +107,7 @@ def build_args(exe, firmware, opts: dict, script_path: Path) -> list[str]:
     device = str(opts.get("device") or "").strip()
     if device:
         args += ["-Device", device]
-    usb = str(opts.get("usb") or "").strip()
-    if usb:
-        args += ["-USB", usb]
+    # opts 里的 usb / nogui 是老版本留下的键，这里不用：-USB 和 -NoGui 这份 Commander 不认。
     iface = str(opts.get("interface") or "").strip()
     if iface:
         args += ["-If", iface]
@@ -113,8 +116,6 @@ def build_args(exe, firmware, opts: dict, script_path: Path) -> list[str]:
         args += ["-Speed", speed]
     if str(opts.get("autoconnect", 1)) not in ("0", "", "false", "False"):
         args += ["-AutoConnect", "1"]
-    if str(opts.get("nogui", 1)) not in ("0", "", "false", "False"):
-        args += ["-NoGui", "1"]
     if str(opts.get("exitonerror", 1)) not in ("0", "", "false", "False"):
         args += ["-ExitOnError", "1"]
     args += ["-CommanderScript", str(script_path)]
@@ -125,13 +126,11 @@ def describe(opts: dict, firmware="") -> str:
     """给人看的一行命令（网页上预览用，不带临时脚本名）。"""
     o = opts or {}
     bits = [f"-Device {o.get('device') or '?'}"]
-    if o.get("usb"):
-        bits.append(f"-USB {o['usb']}")
     if o.get("interface"):
         bits.append(f"-If {o['interface']}")
     if o.get("speed"):
         bits.append(f"-Speed {o['speed']}")
-    for key, flag in (("autoconnect", "-AutoConnect"), ("nogui", "-NoGui"), ("exitonerror", "-ExitOnError")):
+    for key, flag in (("autoconnect", "-AutoConnect"), ("exitonerror", "-ExitOnError")):
         if str(o.get(key, 1)) not in ("0", "", "false", "False"):
             bits.append(f"{flag} 1")
     tail = f' -CommanderScript "<临时脚本>"'

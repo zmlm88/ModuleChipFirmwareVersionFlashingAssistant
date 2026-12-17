@@ -55,7 +55,7 @@ Paths only — the sheet stays the record store. Lookup order at injection time 
 | POST | `/api/tools?vendor=&driver=&name=&editor=` | Body is the exe bytes (no multipart). Stored as `data\tools\<vendor>\<name>`; `.exe`/`.bat`/`.cmd`/`.com` only, 512 MB cap. Driver is guessed from the file name first, so `JLink.exe` lands on the `jlink` channel |
 | POST | `/api/tools/register` | `{vendor, driver, exe_path, editor}` — point at an exe already on disk, no copy |
 | GET | `/api/tools/options?vendor=` | Run options for that category: `opts`, `defaults`, `interfaces`, `configured`, `preview` (the command line that would be executed). Only the `jlink` channel has options today |
-| POST | `/api/tools/options` | `{vendor, opts:{device, usb, interface, speed, autoconnect, nogui, exitonerror}, editor}` — saves them into `flasher_tool.opts` and returns the refreshed `status`. `device` is the J-Link `-Device` and must not be empty for the category to be ready |
+| POST | `/api/tools/options` | `{vendor, opts:{device, interface, speed, autoconnect, exitonerror}, editor}` — saves them into `flasher_tool.opts` and returns the refreshed `status`. `device` is the J-Link `-Device` and must not be empty for the category to be ready. The older `usb` / `nogui` keys are no longer accepted and get dropped on save |
 | DELETE | `/api/tools?vendor=&driver=&editor=` | Drop the registry entry only; the file is left alone |
 
 Registering a category with driver `generic` only launches the exe with the firmware path; it does
@@ -63,8 +63,10 @@ not tick files or press buttons the way the three built-in channels do.
 
 The `jlink` channel is the one that runs to completion: it builds a temporary CommanderScript
 (`r` / `h` / `loadfile "<firmware>"` / `r` / `g` / `q`), calls
-`JLink.exe -Device … -USB … -If … -Speed … -AutoConnect 1 -NoGui 1 -ExitOnError 1 -CommanderScript <temp>`
-and deletes the script afterwards. Timeout is `ZMLM88_JLINK_TIMEOUT` (default 120s); the exe is
+`JLink.exe -Device … -If … -Speed … -AutoConnect 1 -ExitOnError 1 -CommanderScript <temp>`
+and deletes the script afterwards. **`-USB` / `-NoGui` are not passed**: Commander V6.32g treats them
+as unknown options and exits with code 1 before parsing anything else. Timeout is
+`ZMLM88_JLINK_TIMEOUT` (default 120s); the exe is
 resolved as registry → `ZMLM88_JLINK_EXE` → `sdk\JLink\JLink.exe` → `C:\Program Files\SEGGER\JLink\JLink.exe`.
 
 ## Firmware files (`data\firmware\`)
