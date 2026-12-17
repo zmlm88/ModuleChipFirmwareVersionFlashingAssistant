@@ -6,6 +6,20 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.3 (2026-12-17)
+
+Injecting on a J-Link category no longer stops at a one-line `confirm()` - the settings page becomes
+the confirmation.
+
+- Pressing Inject with a J-Link category opens the settings panel itself, titled **J-Link inject -
+  confirm**, saying which row, which chip and which firmware it is about to write, with the
+  `-Device` / `-USB` / `-If` / `-Speed` fields and the three switches still editable and the command
+  preview live. The button reads **Save and inject** and only that starts the write; Cancel does
+  nothing (no half-created job).
+- The panel gained a "Firmware …" line showing the file for this run.
+- Closing the panel (Cancel / Close / backdrop / Esc) cancels the pending confirmation, so a later
+  plain save is not mistaken for one.
+
 ## 1.7.2 (2026-12-16)
 
 Copying a chip model into the `-Device` field, in both directions.

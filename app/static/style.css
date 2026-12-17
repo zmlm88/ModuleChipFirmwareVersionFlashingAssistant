@@ -414,6 +414,7 @@ textarea.cellinput {
 
 /* 烧录程序登记弹窗：一行一品类 + 下面「登记一个新 exe」 */
 .tools-note { color: var(--muted); font-size: 11.5px; line-height: 1.6; margin-bottom: 8px; }
+#jlinkNote { white-space: pre-line; }   /* 注入确认那几句是分行写的 */
 .tools-dim { color: var(--muted); font-size: 11.5px; }
 .tools-add {
   display: flex;

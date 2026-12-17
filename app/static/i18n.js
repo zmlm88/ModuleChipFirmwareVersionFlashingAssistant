@@ -313,13 +313,18 @@
       "Delete record {row} in \"{name}\"?\n\nA backup is taken before saving; you can restore it from Backups.",
     "删除整个品类「{name}」？\n\n会连同表头一起删掉 {total} 行（{n} 条记录）。\n它在「烧录程序」里的登记（data\\tools.db）会一起清掉；上传的 exe 副本也删，指向 Program Files 那种外部路径不动。\n保存前会自动备份，误删可从「历史备份」找回。":
       "Delete the whole category \"{name}\"?\n\nIt deletes {total} rows including the header ({n} records).\nIts entry in the Tools registry (data\\tools.db) is removed too, along with the uploaded exe copy; a path pointing outside (e.g. Program Files) is left alone.\nA backup is taken before saving; you can restore it from Backups.",
-    "这一格是空的，没有可复制的": "This cell is empty - nothing to copy",
-    "已复制 {ref}：{val}": "Copied {ref}: {val}",
+    "这一格是空的，没有可复制的": "This cell is empty - nothing to copy",    "已复制 {ref}：{val}": "Copied {ref}: {val}",
     "复制失败：浏览器没让写剪贴板": "Copy failed: the browser refused clipboard access",
     "（登记表里那条也清了）": " (its registry entry is gone too)",
     "，登记表里那些也清了": " - their registry entries are gone too",
     "品类改名「{from}」→「{to}」，烧录程序登记也跟着改了":
       "Category renamed \"{from}\" -> \"{to}\"; its flasher registration moved with it",
+    "J-Link 注入确认": "J-Link inject - confirm",
+    "保存并注入": "Save and inject",
+    "固件 ": "Firmware ",
+    "固件 {file}": "Firmware {file}",
+    "这一下会真的写进芯片：第 {row} 行，芯片 {chip}，固件 {file}。\n参数确认无误就点「保存并注入」；点「取消」什么都不做。":
+      "This really writes the chip: row {row}, chip {chip}, firmware {file}.\nCheck the parameters, then press \"Save and inject\"; Cancel does nothing.",
     "删除勾选的 {count} 行（第 {rows} 行）？{extra}\n\n保存前会自动备份，误删可从「历史备份」找回。":
       "Delete the {count} ticked rows (row {rows})?{extra}\n\nA backup is taken before saving; you can restore it from Backups.",
     "其中「{names}」的记录被全部勾中，整段品类会一起删掉。":

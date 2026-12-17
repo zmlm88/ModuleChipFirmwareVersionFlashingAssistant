@@ -1843,19 +1843,19 @@ async function wakeFlasherZMLM88() {
       "err");
     return;
   }
-  // J-Link 是命令行，点下去就是真烧，跟另外三条「只填参数等人点开始」的通道不是一回事，
-  // 烧之前把命令亮出来确认一次，别让人以为只是开了个窗口。
+  const ctx = { row, info, grp, vendorName, isEsp, isHs, isJlink, imageNo, rowHex };
+  // J-Link 是命令行，点下去就是真烧，跟另外三条「只填参数等人点开始」的通道不是一回事：
+  // 先把参数页当确认页弹出来（写着这一行、这个固件、会执行什么），人点「保存并注入」才真写。
   if (isJlink) {
-    const o = (toolSt && toolSt.opts) || {};
-    const flags = [o.autoconnect ? "-AutoConnect 1" : "", o.nogui ? "-NoGui 1" : "",
-                   o.exitonerror ? "-ExitOnError 1" : ""].filter(Boolean).join(" ");
-    if (!confirm(sayf("「{vendor}」走 J-Link 命令行，这一下会真的写进芯片（不是只填参数）：\n\n" +
-                      "JLink.exe -Device {dev} -USB {usb} -If {if} -Speed {speed} {flags}\n" +
-                      "固件 {file}\n\n继续？",
-                      { vendor: vendorName, dev: o.device || "（未填）", usb: o.usb || "0",
-                        if: o.interface || "SWD", speed: o.speed || "auto", flags: flags,
-                        file: (rowHex || "").replace(/^hex\//, "") }))) return;
+    await openJlink(vendorName, { row, chip: info.mcu, file: (rowHex || "").replace(/^hex\//, "") });
+    return;
   }
+  await startInjectZMLM88(ctx);
+}
+
+/* 真正发起注入：J-Link 走 mode=inject（后端直接擦写），其余三条只填参数（mode=prepare）。 */
+async function startInjectZMLM88(ctx) {
+  const { row, info, isEsp, isHs, isJlink, imageNo, rowHex } = ctx;
   flashBarShow("正在唤出烧录软件…",
     "第 " + row + " 行　芯片 " + info.mcu + "　" + (imageNo === null ? "" : "镜像号 " + imageNo + "　") +
     (info.channel || "A") + " 通道\n" +
@@ -2183,6 +2183,9 @@ async function uploadToolZMLM88(file) {
    人不用准备 .jlink 文件。这个弹窗改的就是上面那几个参数，存在 data\tools.db 的 opts 里。 */
 
 let jlinkVendorZMLM88 = "";
+/* 从「注入到编程器」进来时不为空：{row, file, ...}。
+   这时配置页就是注入前的确认页，Save 变成「保存并注入」，点下去才真的写芯片。 */
+let jlinkConfirmZMLM88 = null;
 
 function jlinkOptsFromForm() {
   const val = id => ((($(id) || {}).value) || "").trim();
@@ -2209,9 +2212,10 @@ function renderJlinkPreview() {
   if (box) box.textContent = cmd;
 }
 
-async function openJlink(vendor) {
+async function openJlink(vendor, confirmCtx) {
   const name = String(vendor || "").trim();
   jlinkVendorZMLM88 = name;
+  jlinkConfirmZMLM88 = confirmCtx || null;
   let data = null;
   try {
     data = await api("/api/tools/options?vendor=" + encodeURIComponent(name));
@@ -2238,8 +2242,23 @@ async function openJlink(vendor) {
   set("#jlinkExitOnError", o.exitonerror);
   const note = $("#jlinkNote");
   if (note) {
-    note.textContent = sayf("给「{vendor}」的 J-Link 注入填参数。芯片型号必填（-Device），不填就不算就绪，注入会先弹回这里。",
-                            { vendor: name });
+    note.textContent = jlinkConfirmZMLM88
+      ? sayf("这一下会真的写进芯片：第 {row} 行，芯片 {chip}，固件 {file}。\n参数确认无误就点「保存并注入」；点「取消」什么都不做。",
+             { row: jlinkConfirmZMLM88.row || "", chip: jlinkConfirmZMLM88.chip || "（空）",
+               file: jlinkConfirmZMLM88.file || "未上传附件" })
+      : sayf("给「{vendor}」的 J-Link 注入填参数。芯片型号必填（-Device），不填就不算就绪，注入会先弹回这里。",
+             { vendor: name });
+  }
+  const title = $("#jlinkTitle");
+  if (title) title.textContent = jlinkConfirmZMLM88 ? say("J-Link 注入确认") : say("J-Link 配置");
+  const saveBtn = $("#jlinkSave");
+  if (saveBtn) saveBtn.textContent = jlinkConfirmZMLM88 ? say("保存并注入") : say("保存");
+  const fileLine = $("#jlinkFirmware");
+  if (fileLine) {
+    fileLine.hidden = !jlinkConfirmZMLM88;
+    fileLine.textContent = jlinkConfirmZMLM88
+      ? sayf("固件 {file}", { file: jlinkConfirmZMLM88.file || say("未上传附件") })
+      : "";
   }
   renderJlinkPreview();
   $("#jlinkModal").hidden = false;
@@ -2248,6 +2267,7 @@ async function openJlink(vendor) {
 
 async function saveJlink() {
   const o = jlinkOptsFromForm();
+  const ctx = jlinkConfirmZMLM88;
   if (!o.device) {
     toast(say("先填芯片型号（-Device），比如 PY32F030x4 —— 不知道型号 J-Link 选不了 flash 算法"), 6000);
     const dev = $("#jlinkDevice");
@@ -2256,10 +2276,12 @@ async function saveJlink() {
   }
   try {
     await api("/api/tools/options", "POST", { vendor: jlinkVendorZMLM88, opts: o, editor: editorName() });
+    jlinkConfirmZMLM88 = null;
     $("#jlinkModal").hidden = true;
     toolsStatusZMLM88 = null;                       // 参数变了，就绪状态跟着变
     toast(sayf("已保存「{vendor}」的 J-Link 参数：-Device {dev}", { vendor: jlinkVendorZMLM88, dev: o.device }));
     await renderToolsZMLM88();
+    if (ctx) await startInjectZMLM88(ctx);          // 从注入进来的，保存完就接着真烧
   } catch (err) {
     toast(say("保存失败：") + (err.message || err), 6000);
   }
@@ -2413,20 +2435,22 @@ function bind() {
   if (toolUploadBtn) toolUploadBtn.addEventListener("click", () => $("#toolExe").click());
 
   /* J-Link 参数弹窗：三个关按钮 + 任何一个输入变动都重算那行命令预览 */
+  // 关掉弹窗就把「注入确认」这件事作废，别让后面的保存误当成确认
+  const closeJlinkZMLM88 = () => { jlinkConfirmZMLM88 = null; $("#jlinkModal").hidden = true; };
   const jlSave = $("#jlinkSave");
   if (jlSave) jlSave.addEventListener("click", saveJlink);
   const jlCancel = $("#jlinkCancel");
-  if (jlCancel) jlCancel.addEventListener("click", () => { $("#jlinkModal").hidden = true; });
+  if (jlCancel) jlCancel.addEventListener("click", closeJlinkZMLM88);
   const jlClose = $("#jlinkClose");
-  if (jlClose) jlClose.addEventListener("click", () => { $("#jlinkModal").hidden = true; });
+  if (jlClose) jlClose.addEventListener("click", closeJlinkZMLM88);
   const jlModal = $("#jlinkModal");
   if (jlModal) {
-    jlModal.addEventListener("click", ev => { if (ev.target === jlModal) jlModal.hidden = true; });
+    jlModal.addEventListener("click", ev => { if (ev.target === jlModal) closeJlinkZMLM88(); });
     jlModal.addEventListener("input", renderJlinkPreview);
     jlModal.addEventListener("change", renderJlinkPreview);
     jlModal.addEventListener("keydown", ev => {
       if (ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT") { ev.preventDefault(); saveJlink(); }
-      if (ev.key === "Escape") jlModal.hidden = true;
+      if (ev.key === "Escape") closeJlinkZMLM88();
     });
   }
   const toolsList = $("#toolsList");
