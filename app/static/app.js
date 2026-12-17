@@ -363,6 +363,41 @@ function openMcuPop(cell) {
   fillMcuPopList(pop, list, cur, kind);
   pop.hidden = false;
 
+  // 新建品类（gen）的候选只有「本段用过的型号」，第一次用时列表里就自己一条。
+  // 去问 J-Link 设备库要同前缀的型号（PY32F030x4 → PY32 家族），异步补进候选。
+  if (kind === "gen") {
+    loadJlinkChipsZMLM88(cur).then(extra => {
+      if (!extra.length || pop.hidden || pop.dataset.ref !== ref) return;
+      const merged = [];
+      const seen = new Set();
+      // 库里的原拼写优先（PY32F030x4 → PY32F030X4），免得同一颗片子两种大小写各占一行
+      const canon = new Map();
+      extra.forEach(v => canon.set(String(v || "").toUpperCase(), String(v || "")));
+      list.forEach(v => {
+        const s = String(v == null ? "" : v).trim();
+        if (!s) return;
+        const k = s.toUpperCase();
+        if (seen.has(k)) return;
+        seen.add(k);
+        merged.push(canon.get(k) || s);
+      });
+      extra.forEach(v => {
+        const s = String(v == null ? "" : v).trim();
+        if (!s) return;
+        const k = s.toUpperCase();
+        if (seen.has(k)) return;
+        seen.add(k);
+        merged.push(s);
+      });
+      if (merged.length === list.length) return;
+      const typed = (pop.querySelector(".popin") || {}).value || "";
+      fillMcuPopList(pop, merged, cur, "gen");
+      const inp2 = pop.querySelector(".popin");
+      inp2.value = typed;
+      inp2.focus();
+    });
+  }
+
   // 海思的候选是开机异步取的，第一次点还没到就等一下再补一遍（弹层开着才补）
   if (isHs && !HS_CHIPS.length) {
     loadHsChipsZMLM88().then(() => {
@@ -400,6 +435,24 @@ function commitMcu(ref, val) {
 }
 const ESP_CHIPS = ["ESP8266", "ESP32", "ESP32-S2", "ESP32-C3", "ESP32-S3", "ESP32-C2",
   "ESP32-C6", "ESP32-H2", "ESP32-P4", "ESP32-C61", "ESP32-C5", "ESP32-S31"];
+
+/* J-Link 设备库里的型号：新建品类（普冉 PY32、Nordic 这类）第一次用时，芯片格下拉里
+   只有自己一条。按当前型号的「字母+数字」前缀去问后端（PY32F030x4 → PY32 家族全出来）。 */
+const JL_CHIPS = {};
+function loadJlinkChipsZMLM88(cur) {
+  const s = String(cur || "").trim();
+  const m = s.match(/^[A-Za-z]+[0-9]+/);
+  const pre = m ? m[0] : "";
+  if (JL_CHIPS[pre]) return Promise.resolve(JL_CHIPS[pre]);
+  return fetch("/api/jlink/devices?q=" + encodeURIComponent(pre), { cache: "no-store" })
+    .then(r => r.json())
+    .then(d => {
+      const list = Array.isArray(d.chips) ? d.chips : [];
+      if (list.length) JL_CHIPS[pre] = list;
+      return list;
+    })
+    .catch(() => []);
+}
 
 /* STM32 段的芯片候选。只是「记录」用：CubeProgrammer 烧 hex 不看型号，网页这一列照样要能选。
    常见料号垫底，表里已经用过的型号会自动排到前面。 */
@@ -2254,6 +2307,17 @@ async function openJlink(vendor, confirmCtx) {
   }
   const title = $("#jlinkTitle");
   if (title) title.textContent = jlinkConfirmZMLM88 ? say("J-Link 注入确认") : say("J-Link 配置");
+  // 设备库预检：J-Link 认不出型号就选不到 flash 算法，命令行一定烧不进去。
+  const devWarn = $("#jlinkDevWarn");
+  if (devWarn) {
+    const known = data && data.device_supported;
+    devWarn.hidden = known !== false;
+    devWarn.textContent = known === false
+      ? sayf("J-Link 的设备库里没有「{dev}」——命令行烧不了这一片：认不出型号就选不到 flash 算法，"
+             + "loadfile 到 flash 必然失败。Keil 里能烧，是因为它用芯片厂 pack 的 FLM 算法，J-Link 只当探针。",
+             { dev: o.device || "?" })
+      : "";
+  }
   const saveBtn = $("#jlinkSave");
   if (saveBtn) saveBtn.textContent = jlinkConfirmZMLM88 ? say("保存并注入") : say("保存");
   const fileLine = $("#jlinkFirmware");
@@ -2266,6 +2330,18 @@ async function openJlink(vendor, confirmCtx) {
   renderJlinkPreview();
   $("#jlinkModal").hidden = false;
   if (dev) { try { dev.focus(); dev.select(); } catch (e) {} }
+  // 型号按设备库的原拼写纠正一次（PY32F030x4 → PY32F030X4）：预览、存库、真下发三者一致
+  const devNow = o.device || "";
+  if (devNow) {
+    loadJlinkChipsZMLM88(devNow).then(listZMLM88 => {
+      const hit = (listZMLM88 || []).find(v => String(v).toLowerCase() === devNow.toLowerCase());
+      const inp = $("#jlinkDevice");
+      if (hit && inp && String(inp.value || "").trim().toLowerCase() === devNow.toLowerCase()) {
+        inp.value = hit;
+        renderJlinkPreview();
+      }
+    });
+  }
 }
 
 async function saveJlink() {

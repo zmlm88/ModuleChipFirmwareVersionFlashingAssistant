@@ -190,7 +190,15 @@ Remove it with `Unregister-ScheduledTask -TaskName 'ZMLM88 Firmware Flashing' -C
 | Chip starts with `ESP`, or the category name mentions Espressif | `app\espflash.py` | Opens Flash Download Tool, picks the ChipType, fills the file into the first download row and ticks it, **never clicks START** |
 | Chip is `WS53/WS63/Sparta/TG0/TG1/TG2/XILING…`, or the category name mentions HiSilicon | `app\hisilicon.py` | Opens BurnTool, writes `configure\config_chip_type.ini` first, then goes Option→Change chip, adds the file to the file list, **never clicks Start burn** |
 | Chip starts with `STM32`, or the category name mentions STM32 | `app\stcubeprog.py` | Opens STM32CubeProgrammer (`sdk\stm32cubeprog\bin\`), fills the file path on the "erasing and programming" page, **selects no chip and starts no burn** |
+| The category's registered tool is `JLink.exe` (driver `jlink`) | `app\jlink.py` | Runs the command line and **really erases and writes**: `JLink.exe -Device <canonical> -If <if> -Speed <speed> -AutoConnect 1 -ExitOnError 1 [-NoGui 1] -CommanderScript <temp>`, script = `r` / `h` / `loadfile "<fw>"` / `r` / `g` / `q`, deleted after the run. Before that it checks the device against J-Link's own device list (`ExpDevList`, cached 7 days) and refuses with "J-Link's device database has no …" when the part is unknown, because no known device means no flash algorithm. `-NoGui` is probed per exe (V7.84f accepts it, the 2019 V6.32g does not); `-USB` is never passed |
 | Anything else | `app\flasher.py` (fallback) | No flashing channel available: returns the "No flashing channel for this chip / contact the author" message and launches nothing |
+
+Parts missing from J-Link's built-in device table (for example Puya PY32, which is not in the 10,029
+built-in entries) are supported through SEGGER's user-level extension point: put the vendor's
+`Devices.xml` plus `.FLM` files under `%APPDATA%\SEGGER\JLinkDevices\<vendor>\<family>\` with
+`LoaderType="FLASH_ALGO_TYPE_OPEN"`. No admin rights are needed, a J-Link upgrade keeps the files,
+and no service restart is needed - the pre-check re-exports the list once when it cannot find the
+part and the support pack is newer than 10 minutes.
 
 `mode=prepare` only prepares, without writing (STM32 is the exception: it opens the UI without
 filling the file); `mode=inject` actually fills the file in. The "Inject to programmer" button
@@ -237,6 +245,8 @@ submits `inject`.
 | The STM32 window sits on the "memory and file editing" page with no visible path | The click did not take effect (window was not raised) | Click the second icon in the left column — the path is already filled in, just hit "Start programming" |
 | `STM32CubeProgrammer.exe` flashes and quits while the CLI works | The embedded JRE was copied incompletely: `bin\jre\bin` misses 60 native libraries (`glass.dll`, `awt.dll`, `api-ms-win-*.dll`) and JavaFX cannot start | Run `tools\fix-st-jre.ps1` (`install.bat` already self-checks and repairs); the patch is `sdk\stm32cubeprog-jre-2.24.0.zip`, otherwise unpack the original installer on the spot |
 | Port 9494 is taken | An old process never exited | `stop.bat`, or `start.bat --port 8088` |
+| J-Link says "J-Link's device database has no …" | The part is not in J-Link's device list (the built-in table has no `PY32` / `Puya` at all), so no flash algorithm can be picked | Add the vendor device description under `%APPDATA%\SEGGER\JLinkDevices\<vendor>\<family>\` (`Devices.xml` + `.FLM`, `LoaderType="FLASH_ALGO_TYPE_OPEN"`), no restart needed; if the category is meant to be flashed by Keil instead, J-Link is only the probe there and this channel cannot write it |
+| J-Link inject hangs until the 120 s timeout with no log | The old Commander (V6.32g) has no `-NoGui` and puts up the "no emulators connected via USB, use TCP/IP instead?" dialog when no probe is attached | Attach the probe, or register `C:\Program Files\SEGGER\JLink\JLink.exe` (V7.84f) so `-NoGui 1` is passed and it fails within a second instead of waiting |
 | The page still looks like the old build | Front-end cache | The version lives in `app\static\index.html` (four `?v=` spots plus the `.ver` label at the bottom right must all change together) |
 
 ## Code map

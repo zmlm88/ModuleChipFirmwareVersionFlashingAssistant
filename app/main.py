@@ -52,7 +52,7 @@ if not XLSX.exists():
     if len(others) == 1:
         XLSX = others[0]
 SHEET = os.getenv("ZMLM88_SHEET", "")            # 留空 = 取第一个工作表
-APP_VERSION = "1.7.4"                              # release version - keep in step with the Version line in README                              # 发布版本，与 README 的 Version 一行保持一致
+APP_VERSION = "1.7.5"                              # release version - keep in step with the Version line in README
 PASSWORD = os.getenv("ZMLM88_PASSWORD", "")      # 非空 = 启用 HTTP Basic 认证
 USER_NAME = os.getenv("ZMLM88_USER", "zmlm88")
 BACKUP_KEEP = int(os.getenv("ZMLM88_BACKUP_KEEP", "3"))
@@ -1723,6 +1723,51 @@ def api_chip_listZMLM88(kind: str = "hs"):
     return {"ok": True, "kind": kind, "chips": _used_chipsZMLM88(), "current": ""}
 
 
+@app.get("/api/jlink/devices")
+def api_jlink_devicesZMLM88(q: str = "", limit: int = 80):
+    r"""J-Link 设备库里的芯片型号（网页「芯片」格的下拉候选）。
+
+    表格「芯片」列的候选原先只来自「本段用过的型号」，新建品类（普冉 PY32 这种）第一次
+    用就没得选，装了设备支持包也体现不出来。这里把 J-Link 自己的设备库（含装进
+    `JLinkDevices` 的厂商支持包）按前缀捞出来；q 留空时不倒上万条，只给各品类登记里
+    存过的 -Device。
+    """
+    from . import jlink as jlink_mod
+    exe = jlink_mod.exe_path()
+    lim = max(1, min(int(limit or 80), 300))
+    key = str(q or "").strip()
+    low = key.lower()
+    chips: list[str] = []
+    try:
+        if key:
+            chips = jlink_mod.device_list(exe, prefix=key, limit=lim)
+    except Exception:
+        chips = []
+    # 自己填过、已经存进登记表的型号永远排前面（哪怕设备库里查不到）
+    saved: list[str] = []
+    try:
+        for t in toolsdb.list_tools():
+            if str(t.get("driver") or "").lower() != "jlink":
+                continue
+            dev = str((t.get("opts") or {}).get("device") or "").strip()
+            if dev and low and low not in dev.lower():
+                continue
+            if dev and dev.lower() not in [s.lower() for s in saved]:
+                saved.append(dev)
+    except Exception:
+        pass
+    names = chips + [s for s in saved if s.lower() not in [c.lower() for c in chips]]
+    supported = None
+    if key:
+        try:
+            # 只有整串正好是库里的一条才算「认识」，前缀（PY32）不算，免得误报
+            supported = True if jlink_mod.device_known(exe, key) else None
+        except Exception:
+            supported = None
+    return {"ok": True, "q": key, "chips": names, "count": len(names),
+            "device_supported": supported}
+
+
 # ---------------------------------------------------------------- 烧录程序登记（SQLite）
 # 表格（xlsx）是记录的主源，这里只存「哪个品类用哪个本地 exe」。库文件 data\tools.db。
 # 上传的 exe 落在 tools\<品类>\ 下；解析顺序：本表登记 → 环境变量 → 代码里的默认路径。
@@ -1898,17 +1943,22 @@ def api_tools_optionsZMLM88(vendor: str = "", driver: str = ""):
     drv = str((hit or {}).get("driver") or driver or toolsdb.guess_driver(vendor))
     opts = dict(toolsdb.parse_opts(drv, (hit or {}).get("opts")))
     preview = ""
+    device_supported = None
     if drv == "jlink":
         try:
             from . import jlink
+            # 先查设备库（顺带把型号缓存点起来），预览里才能显示库里的原拼写
+            device_supported = jlink.device_known(jlink.exe_path(), opts.get("device"))
             preview = jlink.describe(opts)
         except Exception:
             preview = ""
+            device_supported = None
     return {"ok": True, "vendor": vendor, "driver": drv, "registered": bool(hit),
             "exe_path": str((hit or {}).get("exe_path") or ""),
             "opts": opts, "defaults": dict(toolsdb.JLINK_DEFAULTS),
             "configured": bool(str(opts.get("device") or "").strip()) or drv != "jlink",
             "interfaces": ["SWD", "JTAG", "FINE", "ICSP", "SPI"],
+            "device_supported": device_supported,
             "preview": preview}
 
 

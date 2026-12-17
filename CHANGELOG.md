@@ -6,6 +6,31 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.5 (2026-12-17)
+
+The J-Link channel learned about J-Link's device database: whether the part is known, how it is
+spelled, and what the chip dropdown offers now all follow that list. Parts the database does not
+carry (Puya PY32 and friends) need the vendor device description dropped into
+`%APPDATA%\SEGGER\JLinkDevices` first, as described in the README.
+
+- **The device database is checked before a write**: without a known device J-Link cannot pick a
+  flash algorithm and `loadfile` into flash always fails, yet Commander does not validate `-Device`
+  at startup (a bogus model still exits 0), so the mistake only surfaced after the target had been
+  addressed. The device list is now exported once through J-Link's own `ExpDevList` (cached for
+  7 days, re-exported at once when a support pack has just been installed); a model missing from it
+  is refused with "J-Link's device database has no …", together with why it cannot be written and
+  what the two options are. The settings page shows the same warning in red.
+- **The model is sent with the database spelling**: `PY32F030x4` → `PY32F030X4`. The settings page
+  fixes it up when opened, and the preview, the stored options and the real command line agree, so
+  a lowercase preview no longer looks like a typo.
+- **The chip dropdown offers the database entries**: a new category (Puya, Nordic, …) used to have
+  only "models already used in this section" as candidates, so installing a support pack changed
+  nothing on screen. Clicking the chip cell now asks the new `GET /api/jlink/devices?q=<prefix>`
+  endpoint for the same family (`PY32F030x4` → 14 PY32 parts), preferring the database spelling.
+- **`-NoGui` is decided by probing**: V7.84f accepts it (and it suppresses the "no emulators
+  connected, connect via TCP/IP instead?" dialog), the 2019 V6.32g rejects it and aborts on the
+  unknown option. A probe runs once per exe and the result is cached; `-USB` is still never passed.
+
 ## 1.7.4 (2026-12-17)
 
 Fixed `Save failed: Cannot read properties of undefined (reading 'mcu')` on J-Link inject, and

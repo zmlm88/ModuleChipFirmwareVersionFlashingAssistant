@@ -84,6 +84,8 @@
     "给「{vendor}」的 J-Link 注入填参数。芯片型号必填（-Device），不填就不算就绪，注入会先弹回这里。":
       "J-Link settings for \"{vendor}\". -Device is required: without it the category is not ready and Inject bounces back here.",
     "读不到 J-Link 参数：": "Cannot read the J-Link settings: ",
+    "J-Link 的设备库里没有「{dev}」——命令行烧不了这一片：认不出型号就选不到 flash 算法，loadfile 到 flash 必然失败。Keil 里能烧，是因为它用芯片厂 pack 的 FLM 算法，J-Link 只当探针。":
+      "J-Link's device database has no \"{dev}\" - this part cannot be flashed from the command line: without a known device there is no flash algorithm and loadfile into flash always fails. Keil manages it because it uses the vendor pack's FLM algorithm and J-Link only acts as the probe.",
     "保存失败：": "Save failed: ",
     "先填芯片型号（-Device），比如 PY32F030x4 —— 不知道型号 J-Link 选不了 flash 算法":
       "Fill in the chip model (-Device) first, e.g. PY32F030x4 - without it J-Link cannot pick a flash algorithm",

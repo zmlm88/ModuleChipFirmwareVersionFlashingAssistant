@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.7.4**
+**English** · [中文](README.zh-CN.md) · Version **v1.7.5**
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
@@ -174,13 +174,16 @@ Injecting then runs roughly this, and the temporary script is written and delete
 you do not keep a `.jlink` file around:
 
 ```cmd
-JLink.exe -Device PY32F030x4 -If SWD -Speed auto -AutoConnect 1 -ExitOnError 1 ^
+JLink.exe -Device PY32F030X4 -If SWD -Speed auto -AutoConnect 1 -ExitOnError 1 ^
           -CommanderScript "%TEMP%\zmlm88_xxxx.jlink"
 ```
 
-`-USB` and `-NoGui` are deliberately not passed: J-Link Commander V6.32g treats both as unknown
+`-USB` is never passed: J-Link Commander V6.32g treats it as unknown
 (`Unknown command line option -USB.`) and exits with code 1 before it even talks to a probe. A single
-probe does not need a USB index either.
+probe does not need a USB index either. `-NoGui` is decided by probing the exe: the installed V7.84f
+accepts it (and it suppresses the "no emulators connected via USB - connect via TCP/IP instead?"
+dialog), the 2019 V6.32g rejects it and aborts on the unknown option, so it is only added when the
+probe says yes.
 
 ```text
 r
@@ -195,6 +198,36 @@ Two differences from the other channels, both deliberate: the chip model is requ
 J-Link cannot pick a flash algorithm, so the row is not ready and Inject opens this config page
 instead), and pressing Inject **really erases and writes the chip** — it asks for confirmation with
 the full command line first instead of just pre-filling a window.
+
+#### `-Device` must be a part J-Link itself knows
+
+J-Link picks its flash algorithm from its own device database, not from Keil. The database that
+ships with this J-Link (DLL V7.84f) has 10,029 entries and **not one of them is `PY32`** — there is no
+`Puya` vendor either, and `JLinkARM.dll` contains the string `PY32` zero times. So for a part like
+that, the command line can only write the chip after J-Link has been told about it:
+
+- **Where**: `%APPDATA%\SEGGER\JLinkDevices\<vendor>\<family>\Devices.xml` plus the `.FLM` files.
+  That is SEGGER's user-level central directory on Windows — no administrator rights, and a J-Link
+  upgrade or reinstall keeps it.
+- **What**: `Devices.xml` gives the model name, core, RAM and flash base/size, and
+  `Loader="xxx.FLM" LoaderType="FLASH_ALGO_TYPE_OPEN"` makes J-Link load the vendor's own flash
+  algorithm.
+- **Where to get it**: the `.FLM` files inside the vendor's Keil device pack work as they are. For
+  Puya PY32 a community pack (`Devices.xml` + 13 `.FLM`, 16/32/48/64 KB variants) lives in
+  `IOsetting/py32f0-template` under `Misc/Flash/JLinkDevices/`.
+
+Three things in the app match this, all new in 1.7.5:
+
+1. **Checked before writing**: `JLink.exe` first exports the device list (`ExpDevList`, cached for
+   7 days, re-exported at once when a support pack was just installed). A model that is not in it
+   is refused up front with "J-Link's device database has no …" instead of letting the job run a
+   whole round and fail at the connect stage; the settings page shows the same warning in red.
+2. **Sent with the database spelling**: `PY32F030x4` becomes `PY32F030X4`, so the preview, the saved
+   options and the real command line all agree.
+3. **Offered in the chip dropdown**: for categories without a candidate list of their own (Puya,
+   Nordic, …) clicking the chip cell asks the device database for the same family based on the
+   current prefix (`PY32F030x4` → 14 PY32 parts), so the model does not have to be typed from
+   memory.
 
 Since this is a list of programs that will be executed, keep the service on `127.0.0.1` (its
 default) and compare the sha256 in the list with the file you meant to upload.
@@ -295,9 +328,15 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.7.4** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.7.5** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.7.5** (2026-12-17): the J-Link channel now works against J-Link's own device database - the
+  model is checked against the `ExpDevList` export before a write (an unknown part is refused up
+  front instead of failing after a full round), `-Device` is sent with the database spelling
+  (`PY32F030x4` → `PY32F030X4`), and the chip dropdown can list the same family from the database
+  through the new `GET /api/jlink/devices`; `-NoGui` is decided by probing the exe (V7.84f accepts it,
+  V6.32g does not) while `-USB` is still never passed.
 - **1.7.4** (2026-12-17): fixed `Save failed: Cannot read properties of undefined (reading 'mcu')`
   on J-Link inject - 1.7.3 handed the confirmation page a trimmed context, so "Save and inject" saved
   the options but never started a job (`info` was undefined); `-USB` / `-NoGui` are also dropped now,

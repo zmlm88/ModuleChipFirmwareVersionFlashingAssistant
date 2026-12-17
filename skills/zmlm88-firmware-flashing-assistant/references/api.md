@@ -54,8 +54,9 @@ Paths only — the sheet stays the record store. Lookup order at injection time 
 | GET | `/api/tools/status?vendor=` | "Can this category start a tool right now?" One vendor, or every sheet category plus every registered vendor when `vendor` is omitted. Each entry has `registered`, `exists`, `ready`, `builtin` (bundled channel found its own exe), `path`, `default_path`, `driver`, `automation`, `opts`, `configured`. The web UI calls this when a row is selected and before pressing Inject |
 | POST | `/api/tools?vendor=&driver=&name=&editor=` | Body is the exe bytes (no multipart). Stored as `data\tools\<vendor>\<name>`; `.exe`/`.bat`/`.cmd`/`.com` only, 512 MB cap. Driver is guessed from the file name first, so `JLink.exe` lands on the `jlink` channel |
 | POST | `/api/tools/register` | `{vendor, driver, exe_path, editor}` — point at an exe already on disk, no copy |
-| GET | `/api/tools/options?vendor=` | Run options for that category: `opts`, `defaults`, `interfaces`, `configured`, `preview` (the command line that would be executed). Only the `jlink` channel has options today |
+| GET | `/api/tools/options?vendor=` | Run options for that category: `opts`, `defaults`, `interfaces`, `configured`, `preview` (the command line that would be executed), `device_supported` (is `-Device` in J-Link's device database: `true` / `false` / `null` when the list cannot be obtained). Only the `jlink` channel has options today |
 | POST | `/api/tools/options` | `{vendor, opts:{device, interface, speed, autoconnect, exitonerror}, editor}` — saves them into `flasher_tool.opts` and returns the refreshed `status`. `device` is the J-Link `-Device` and must not be empty for the category to be ready. The older `usb` / `nogui` keys are no longer accepted and get dropped on save |
+| GET | `/api/jlink/devices?q=&limit=` | Look up chip models in J-Link's device database (built-in table plus any support pack under `%APPDATA%\SEGGER\JLinkDevices`, exported through `ExpDevList` and cached for 7 days) by prefix; returns `chips[]`, `count`, `device_supported`. With an empty `q` it only returns the `-Device` values stored in the registry instead of tens of thousands of names; `limit` defaults to 80 (max 300). Used by the chip-cell dropdown of categories that have no candidate list of their own |
 | DELETE | `/api/tools?vendor=&driver=&editor=` | Drop the registry entry only; the file is left alone |
 
 Registering a category with driver `generic` only launches the exe with the firmware path; it does
@@ -64,10 +65,22 @@ not tick files or press buttons the way the three built-in channels do.
 The `jlink` channel is the one that runs to completion: it builds a temporary CommanderScript
 (`r` / `h` / `loadfile "<firmware>"` / `r` / `g` / `q`), calls
 `JLink.exe -Device … -If … -Speed … -AutoConnect 1 -ExitOnError 1 -CommanderScript <temp>`
-and deletes the script afterwards. **`-USB` / `-NoGui` are not passed**: Commander V6.32g treats them
-as unknown options and exits with code 1 before parsing anything else. Timeout is
+and deletes the script afterwards. **`-USB` is never passed**: Commander V6.32g treats it as an
+unknown option and exits with code 1 before parsing anything else. `-NoGui 1` is probed per exe once
+(V7.84f accepts it and stops the "no emulators connected, use TCP/IP instead?" dialog from appearing;
+the 2019 V6.32g rejects it), and only added when accepted. Timeout is
 `ZMLM88_JLINK_TIMEOUT` (default 120s); the exe is
 resolved as registry → `ZMLM88_JLINK_EXE` → `sdk\JLink\JLink.exe` → `C:\Program Files\SEGGER\JLink\JLink.exe`.
+
+J-Link only knows the parts that are in its own device database (about 10,029 built-in entries, none
+of them `PY32` / `Puya`), and without a known device there is no flash algorithm, so `loadfile` into
+flash always fails. Before a write the device is checked against that list and an unknown part is
+reported immediately as "J-Link's device database has no …"; the `-Device` value is also replaced by
+the spelling used in the database (`PY32F030x4` → `PY32F030X4`). Parts missing from the built-in table
+are supported through SEGGER's user-level extension point: drop the vendor's `Devices.xml` plus `.FLM`
+files into `%APPDATA%\SEGGER\JLinkDevices\<vendor>\<family>\` with
+`LoaderType="FLASH_ALGO_TYPE_OPEN"` so J-Link loads the vendor flash algorithm directly. No admin
+rights are needed, a J-Link upgrade keeps the files, and no service restart is needed.
 
 ## Firmware files (`data\firmware\`)
 

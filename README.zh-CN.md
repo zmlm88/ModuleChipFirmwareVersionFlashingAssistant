@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-[English](README.md) · **中文** · 版本 **v1.7.4**
+[English](README.md) · **中文** · 版本 **v1.7.5**
 
 一个跑在 Windows 上的固件版本表。表格就是数据库，点一下行，对应的厂商烧录工具自己弹出来，
 文件路径、下载行号和偏移地址已经填好。**单机、单进程、端口 9494** —— 不装数据库服务端、
@@ -144,12 +144,14 @@ PY32 也一样。它是命令行工具，不用在窗口里点按钮：参数在
 你不用留 `D:\fw\flash_py32.jlink` 这种文件：
 
 ```cmd
-JLink.exe -Device PY32F030x4 -If SWD -Speed auto -AutoConnect 1 -ExitOnError 1 ^
+JLink.exe -Device PY32F030X4 -If SWD -Speed auto -AutoConnect 1 -ExitOnError 1 ^
           -CommanderScript "%TEMP%\zmlm88_xxxx.jlink"
 ```
 
-`-USB` 和 `-NoGui` 刻意不传：J-Link Commander V6.32g 把它们当未知参数（`Unknown command line
-option -USB.`）直接以退出码 1 结束，连调试器都没开始连。单台调试器也不需要选 USB 序号。
+`-USB` 一律不传：J-Link Commander V6.32g 把它当未知参数（`Unknown command line option -USB.`）
+直接以退出码 1 结束，连调试器都没开始连；单台调试器也不需要选 USB 序号。`-NoGui` 则是**实测决定**：
+装好的 V7.84f 认它（还能压住没插调试器时那个「要不要改用 TCP/IP」的图形框），2019 年的 V6.32g
+不认、塞进去整条命令报未知参数退出，所以程序先探一次再决定传不传。
 
 ```text
 r
@@ -163,6 +165,29 @@ q
 跟另外三条通道有两处刻意的不同：芯片型号必填（没有型号 J-Link 选不了 flash 算法，所以这个品类
 不算就绪，点注入会先弹回配置页）；点注入**真的会擦写芯片** —— 所以动手前会用完整的命令行再问你
 一次，而不是像那三家只把窗口填好等人点开始。
+
+#### `-Device` 必须是 J-Link 自己认得的型号
+
+J-Link 只按自己那份设备表挑 flash 算法，跟 Keil 无关。实测这套 J-Link（DLL V7.84f）内置的
+10,029 条器件里 `PY32` 一条都没有，`Puya` 也没有，`JLinkARM.dll` 里搜 `PY32` 是 0 次 —— 所以
+这类片子，命令行想烧就得先给 J-Link 补一份设备描述：
+
+- **放哪**：`%APPDATA%\SEGGER\JLinkDevices\<厂商>\<系列>\Devices.xml` 加若干 `.FLM`。这是
+  SEGGER 规定的用户级中央目录，不需要管理员权限，重装或升级 J-Link 也不会丢。
+- **写什么**：`Devices.xml` 里写型号、内核、RAM 和 flash 基址/容量，
+  `Loader="xxx.FLM" LoaderType="FLASH_ALGO_TYPE_OPEN"` 让 J-Link 直接加载芯片厂的 flash 算法。
+- **哪来的**：芯片厂 Keil 器件包里的 `.FLM` 就能直接用。普冉 PY32 有一套社区整理好的包
+  （`Devices.xml` + 13 个 `.FLM`，16/32/48/64 KB 版本齐全），见
+  `IOsetting/py32f0-template` 仓库的 `Misc/Flash/JLinkDevices/`。
+
+程序这边配合做了三件事，都在 1.7.5：
+
+1. **注入前预检**：先让 `JLink.exe` 导出一遍设备表（`ExpDevList`，缓存 7 天；发现装了新支持包
+   会即时重导一次），型号不在表里就直接回「J-Link 的设备库里没有「xxx」」并说明为什么烧不了，
+   配置页对应位置同时显红字。
+2. **按库里原拼写下发**：`PY32F030x4` 会变成 `PY32F030X4`，预览、存库、真下发三者一致。
+3. **芯片下拉带上设备库**：新建品类点芯片格，会按当前型号的前缀把同族型号列出来
+   （`PY32F030x4` → PY32 家族 14 个），不用凭记忆敲。
 
 既然这是一张「会被执行的程序」的清单，服务就留在 `127.0.0.1`（默认），上传完顺手对一下列表里的
 sha256 和你打算用的那份文件。
@@ -258,7 +283,9 @@ skills/zmlm88-firmware-flashing-assistant --namespace <你的用户名>`。skill
 
 ## 版本
 
-当前 **v1.7.4** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
+当前 **v1.7.5** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
+
+- **1.7.5**（2026-12-17）：J-Link 通道补上「设备库」这层 —— 注入前先用 `ExpDevList` 导出的设备表核对型号（认不出就直接说烧不了，不再等一趟空跑），型号按库里的原拼写下发（`PY32F030x4` → `PY32F030X4`），芯片下拉能按前缀列出设备库里的同族型号（新接口 `GET /api/jlink/devices`）；`-NoGui` 改成实测决定（V7.84f 认、V6.32g 不认），`-USB` 仍然一律不传。
 
 - **1.7.4**（2026-12-17）：修掉 J-Link 注入时报的 `Save failed: Cannot read properties of undefined (reading 'mcu')` —— 1.7.3 把残缺上下文交给确认页，点「保存并注入」后参数写进了库但任务根本没发出去（`info` 是空的）；顺带去掉 `-USB` / `-NoGui`，这两个参数 J-Link Commander V6.32g 不认，会让命令行解析直接失败。
 
