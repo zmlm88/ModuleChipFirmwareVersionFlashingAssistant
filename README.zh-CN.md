@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-[English](README.md) · **中文** · 版本 **v1.7.7**
+[English](README.md) · **中文** · 版本 **v1.7.8**
 
 [![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/zmlm88-zmlm88-firmware-flashing-assistant/badge)](https://www.skillsdirectory.com/skills/zmlm88-zmlm88-firmware-flashing-assistant)
 
@@ -256,9 +256,14 @@ npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssist
 ```
 
 **在克隆下来的仓库根目录**跑这条。这个 CLI（`vercel-labs/skills`）装到 `./.agents/skills/` ——
-*相对当前目录* —— 再把那份复制链接到它探测到的每个 agent；想放 `~/.agents/skills/` 加 `-g`，
+*相对当前目录* —— 再把那份复制链接到它探测到的每个 agent；加 `-g` 装到用户级，实测带
+`--agent claude-code` 时落到 `~\.claude\skills\`，不指定 agent 才落到 `~/.agents/skills/`；
 探测错了 agent 用 `-a claude-code`（或别的）。装完要告诉 agent 克隆在哪：`SKILL.md` 里每个路径
 都是相对它的，从别的目录装出来的 skill 猜不到。
+
+新机器上还有两处会绊住：这个 CLI 是 `spawn git` 去克隆的，`git` 不在 `PATH` 里就报
+`spawn git ENOENT`；它还要 GitHub 先确认仓库是 public 才跑安全审计，限流时会被跳过
+（`SKILLS_AUDIT_SKIPPED`），除非先导出 `GITHUB_TOKEN` 或 `gh auth login`。
 
 最省事的办法是把下面这段原样贴给 agent：
 
@@ -309,8 +314,9 @@ skills/zmlm88-firmware-flashing-assistant --namespace <你的用户名>`。skill
 
 ## 版本
 
-当前 **v1.7.7** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
+当前 **v1.7.8** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
 
+- **1.7.8**（2026-12-18）：实测 `npx skills add … -g` 到底装哪儿，把 README 里那句说错的改了 —— 带 `--agent claude-code` 时落到 `~\.claude\skills\`，不指定 agent 才落到 `~/.agents/skills/`。同处补上两个新机器上会遇到的坑：CLI 靠 `spawn git` 克隆（`PATH` 里没 `git` 就报 `spawn git ENOENT`），以及它在 GitHub 限流时会跳过安全审计（`SKILLS_AUDIT_SKIPPED`）。代码无改动。
 - **1.7.7**（2026-12-18）：收录进 Skills Directory（安全评级 A / 100），README 顶部挂上它的徽标；skill 的 `description` 压到 912 字符，符合 agent skills 规范的 1024 上限（原 1439，超限会让目录校验直接不通过），同时把 `Chinese triggers: …` 的冒号去掉，避免 `description` 里的 `: ` 让 YAML 解析失败。代码无改动。
 - **1.7.6**（2026-12-17）：Skill 的 `description` 补上中文触发词（烧录助手 / 固件烧录工具 / 烧录记录表 / 注入到烧录程序 / J-Link 烧录 / 端口 9494 的本地烧录页面），中文 AI 客户端按这些词就能命中，不再只认英文描述；README 增「各家 AI 工具装哪儿」——豆包办公、Codex、WorkBuddy、Claude Code、VS Code Copilot 各自读哪个目录，连同「必须跑在本机」「必须先过 `install.bat`」两条前提。代码无改动。
 - **1.7.5**（2026-12-17）：J-Link 通道补上「设备库」这层 —— 注入前先用 `ExpDevList` 导出的设备表核对型号（认不出就直接说烧不了，不再等一趟空跑），型号按库里的原拼写下发（`PY32F030x4` → `PY32F030X4`），芯片下拉能按前缀列出设备库里的同族型号（新接口 `GET /api/jlink/devices`）；`-NoGui` 改成实测决定（V7.84f 认、V6.32g 不认），`-USB` 仍然一律不传。

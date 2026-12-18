@@ -6,6 +6,21 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.8 (2026-12-18)
+
+Documentation only - not a line of code changed.
+
+The README claimed `-g` installs into `~/.agents/skills/`. Running it shows otherwise: `npx -y skills add <repo> --skill <name> --agent claude-code -g` copies the skill into `~\.claude\skills\zmlm88-firmware-flashing-assistant\`, and `-g` only lands in `~/.agents/skills/` when no agent is named. Fixed in all three READMEs.
+
+The same paragraph now names two traps found while measuring it:
+
+1. The CLI clones through `spawn git`, so a `git` missing from `PATH` fails with `spawn git ENOENT` - and all the error says is "Failed to clone repository".
+2. Before installing it asks GitHub to confirm the repository is public, then runs a security audit; when the API rate-limits, the audit is skipped with `SKILLS_AUDIT_SKIPPED` unless you export `GITHUB_TOKEN` or run `gh auth login`.
+
+Worth recording as well: what gets installed is three files - `SKILL.md` and the two under `references\` - and `install.bat`, `app\` and `sdk\` do not travel with it, so a user-scope install sits outside the clone and the agent has to be told where the clone is.
+
+Version stubs moved to 1.7.8, static asset stamp `20261217z08` -> `20261218z01`.
+
 ## 1.7.7 (2026-12-18)
 
 Listed on [Skills Directory](https://www.skillsdirectory.com/skills/zmlm88-zmlm88-firmware-flashing-assistant) with a security grade of

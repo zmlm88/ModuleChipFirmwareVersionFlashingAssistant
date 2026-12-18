@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.7.7**
+**English** · [中文](README.zh-CN.md) · Version **v1.7.8**
 
 [![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/zmlm88-zmlm88-firmware-flashing-assistant/badge)](https://www.skillsdirectory.com/skills/zmlm88-zmlm88-firmware-flashing-assistant)
 
@@ -300,9 +300,16 @@ npx skills add https://github.com/zmlm88/ModuleChipFirmwareVersionFlashingAssist
 
 Run that **from the cloned repository root**. The CLI (`vercel-labs/skills`) installs into
 `./.agents/skills/` — *relative to the current directory* — and links that copy into each agent it
-detects; add `-g` for `~/.agents/skills/`, or `-a claude-code` (or another agent) if detection
-picks the wrong one. Afterwards tell the agent where the clone is: every path in `SKILL.md` is
-relative to it, and a skill installed from a different directory cannot guess.
+detects; add `-g` for user scope, or `-a claude-code` (or another agent) if detection picks the
+wrong one. Measured on this machine: with `--agent claude-code` a `-g` install lands in
+`~\.claude\skills\`, and only without an explicit agent does it go to `~/.agents/skills/`.
+Afterwards tell the agent where the clone is: every path in `SKILL.md` is relative to it, and a
+skill installed from a different directory cannot guess.
+
+Two more things bite on a fresh machine: the CLI shells out to `git` to clone, so a `git` missing
+from `PATH` fails with `spawn git ENOENT`; and it waits for GitHub to confirm the repository is
+public before running its security audit, which under a rate limit is skipped
+(`SKILLS_AUDIT_SKIPPED`) unless you export `GITHUB_TOKEN` or run `gh auth login`.
 
 The fastest route is to hand the agent one instruction. Paste this into the chat, verbatim:
 
@@ -354,9 +361,10 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.7.7** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.7.8** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.7.8** (2026-12-18): the `-g` claim in the README was wrong and is now measured - with `--agent claude-code` the skills CLI lands in `~\.claude\skills\`, and only without an explicit agent in `~/.agents/skills/`. The same paragraph now names two traps on a fresh machine: the CLI clones through `spawn git` (a `git` missing from `PATH` fails with `spawn git ENOENT`), and it skips its security audit when GitHub rate-limits the public check (`SKILLS_AUDIT_SKIPPED`). No code change.
 - **1.7.7** (2026-12-18): listed on Skills Directory with a security grade of A (100/100) and the badge now sits at the top of this README; the skill `description` was trimmed to 912 chars to fit the agent-skills cap of 1024 (it was 1439, which makes directory validation fail outright), and the `Chinese triggers: ...` colon was dropped because a `: ` inside `description` breaks YAML parsing. No code change.
 - **1.7.6** (2026-12-17): the skill description now carries Chinese trigger words (烧录助手, 固件烧录工具, 烧录记录表, 注入到烧录程序, J-Link 烧录, the local page on port 9494), so Chinese-language clients actually match it instead of needing the English wording; the README gained a table of where each AI tool reads a skill from - Doubao Office, Codex, WorkBuddy, Claude Code, VS Code Copilot - plus the three rules that decide whether it works at all. No code change.
 - **1.7.5** (2026-12-17): the J-Link channel now works against J-Link's own device database - the
