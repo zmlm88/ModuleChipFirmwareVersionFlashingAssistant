@@ -1,6 +1,8 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.7.6**
+**English** · [中文](README.zh-CN.md) · Version **v1.7.7**
+
+[![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/zmlm88-zmlm88-firmware-flashing-assistant/badge)](https://www.skillsdirectory.com/skills/zmlm88-zmlm88-firmware-flashing-assistant)
 
 A firmware version table for Windows. The spreadsheet is the database, and one click on a row
 opens the matching vendor flasher with the file path, download row and offset already filled in.
@@ -338,6 +340,13 @@ Three rules apply to all of them: the agent has to run on this machine (the serv
 reach it); every path in `SKILL.md` is relative to the clone, so the agent has to be told where the
 clone is; and the skill carries no `app\` or `sdk\`, so `install.bat` has to have run once.
 
+It is listed on Skills Directory with a security grade of **A (100/100)**, from a scan of
+`SKILL.md` and the two `references` files: [the listing](https://www.skillsdirectory.com/skills/zmlm88-zmlm88-firmware-flashing-assistant).
+The "Install with Pro" box on that page is the directory charging for its detail view and ZIP
+bundling; it has nothing to do with this skill, and installing it needs no Pro - `npx skills add`
+or a plain clone both work.
+
+
 Publishing: `npm i -g
 @smithery/cli` → `smithery auth login` → `smithery skill publish
 skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp.com crawls
@@ -345,9 +354,10 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.7.6** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.7.7** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.7.7** (2026-12-18): listed on Skills Directory with a security grade of A (100/100) and the badge now sits at the top of this README; the skill `description` was trimmed to 912 chars to fit the agent-skills cap of 1024 (it was 1439, which makes directory validation fail outright), and the `Chinese triggers: ...` colon was dropped because a `: ` inside `description` breaks YAML parsing. No code change.
 - **1.7.6** (2026-12-17): the skill description now carries Chinese trigger words (烧录助手, 固件烧录工具, 烧录记录表, 注入到烧录程序, J-Link 烧录, the local page on port 9494), so Chinese-language clients actually match it instead of needing the English wording; the README gained a table of where each AI tool reads a skill from - Doubao Office, Codex, WorkBuddy, Claude Code, VS Code Copilot - plus the three rules that decide whether it works at all. No code change.
 - **1.7.5** (2026-12-17): the J-Link channel now works against J-Link's own device database - the
   model is checked against the `ExpDevList` export before a write (an unknown part is refused up

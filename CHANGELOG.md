@@ -6,6 +6,23 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.7 (2026-12-18)
+
+Listed on [Skills Directory](https://www.skillsdirectory.com/skills/zmlm88-zmlm88-firmware-flashing-assistant) with a security grade of
+A (100/100) - it scans the `SKILL.md` and both `references` files, three in total - and the badge now
+sits at the top of the README.
+
+Preparing the submission turned up a hard blocker: the agent-skills spec caps `description` at 1024
+characters and wants both what it does and when to use it. Ours was 1439, so directory validation
+rejects it outright; it is now 912, keeping all four channels (ESP32 / HiSilicon / STM32 / J-Link),
+injection, troubleshooting and the Chinese triggers. The colon in `Chinese triggers: ...` also went
+away - a `: ` inside `description` makes YAML read it as a mapping and the whole frontmatter dies
+with `mapping values are not allowed here`, which is exactly how a submission fails while the file
+looks fine by eye.
+
+No code change; version stubs moved to 1.7.7 and the static asset stamp from `20261217z07` to
+`20261217z08`.
+
 ## 1.7.6 (2026-12-17)
 
 Documentation only; not a line of code changed. The skill's `description` was English end to end,
