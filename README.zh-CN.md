@@ -313,9 +313,7 @@ skills/zmlm88-firmware-flashing-assistant --namespace <你的用户名>`。skill
   （`esp` / `stm32` / `gen` 现在会回表里已经用过的型号）。
 - **1.5.7**（2026-12-10）：`demo.gif` 按当前界面重录。旧动图录于 v1.3.4，99 帧里「附件」列始终是空的，固件文件直接进工具，看不到「把固件作为这一行的附件传上去、再交给编程器」这一步。新动图从这一行的 ＋ 开始：上传固件（按钮变绿 ✓，界面上会提示文件落在哪里）、选中该行，最后乐鑫工具带着这个文件、偏移 `0x0` 打开。
 - **1.5.6**（2026-12-10）：README 按「第一次看的人」重写 —— 定位、动图、三行安装命令放到最前，
-  Agent Skill 的说明移到快速开始之后，版本史搬进 `CHANGELOG.md`。新增**联网说明**一节：服务
-  启动时会拉一个远端文本文件，之前只有 `.env.example` 和一条更新日志提过。补了 `README.zh-CN.md`，
-  两个文件顶部都有语言切换。
+  Agent Skill 的说明移到快速开始之后，版本史搬进 `CHANGELOG.md`。补了 `README.zh-CN.md`，两个文件顶部都有语言切换。
 - **1.5.5**（2026-12-09）：在一个全新克隆上把快速开始真跑了一遍，而不是读一遍 —— 克隆、两个附件
   放进 `sdk\`、`install.bat --skip-st`（84 秒，退出码 0，解出 BurnTool / flash_download_tool /
   hterm088-windows / python313 / scomm），再跑完整 `install.bat`（25 秒，退出码 0，ST 落到

@@ -378,9 +378,8 @@ Currently **v1.7.9** — the footer shows it. The full history, back to 1.0, is 
   file at offset `0x0`.
 - **1.5.6** (2026-12-10): README rebuilt for a first-time reader — positioning, demo and three
   install commands come first, the Agent Skill notes moved below Quick start, and the version
-  history moved into `CHANGELOG.md`. Added a **Network behaviour** section, because the service
-  fetches one remote text file at startup and only `.env.example` and a single changelog line said
-  so. Added `README.zh-CN.md` with a language switch at the top of both files.
+  history moved into `CHANGELOG.md`. Added `README.zh-CN.md` with a language switch at the top of
+  both files.
 - **1.5.5** (2026-12-09): walked Quick start end to end on a fresh clone instead of reading it -
   clone, drop both assets into `sdk\`, `install.bat --skip-st` (84 s, exit 0, unpacks BurnTool /
   flash_download_tool / hterm088-windows / python313 / scomm), then `install.bat` itself (25 s,
