@@ -105,35 +105,6 @@ Local only: `start.bat --host 127.0.0.1`. Sharing on the LAN: allow inbound 9494
 > structure plus bilingual labels. **It has only been run on Chinese Windows** — English Windows
 > support is built from those bilingual labels and control structure, not from a real test.
 
-## Network behaviour
-
-Everything above runs on your machine, and the service makes **one** outbound request. Worth
-reading before you install it on a production or intranet desktop.
-
-At startup it fetches a single plain-text file — by default
-`https://gitee.com/zmlm888888888888888/mzhudoc/raw/master/ModuleChipFirmwareVersionFlashingAssistant.txt`
-— and renders it as the thin bar above the table, the strip below the table, and the dismissible
-card in the bottom-right corner. That file is how a release notice, or the "v1.5.5 → v1.5.6" hint
-in the top-right corner, reaches an installed copy that nobody downloads again. The response is
-cached at `data\.ad-cache.txt`, so those slots still show the last known content when the machine
-is offline or the request fails.
-
-Only that one file is requested. Nothing about your spreadsheet, your firmware files, your paths or
-your machine is sent anywhere, and nothing is uploaded — the request carries a generic browser
-User-Agent and no identifier.
-
-Turn it off completely:
-
-```ini
-ZMLM88_AD_ENABLE=0
-```
-
-With that set, the three slots stay empty and the service never contacts the network on its own.
-Point the slot somewhere else — including a local path or a file on a LAN share — with
-`ZMLM88_AD_URL`. `ZMLM88_AD_REFRESH` is `0` by default, meaning fetch once at startup and never
-poll again; any positive number re-fetches on that interval in seconds. The optional Google AdSense
-slots are inert unless you fill in `ZMLM88_ADSENSE_*`.
-
 ## Adding a vendor the code does not know (Tools)
 
 The three built-in channels are Espressif, HiSilicon and STM32. When the table gains a category
@@ -247,8 +218,7 @@ data/        runtime data; only the directory skeleton (.gitkeep) is in the repo
   ├─ backups\                       automatic pre-save backups (last 3 kept)
   ├─ firmware\                      uploaded firmware, injection picks the newest by "chip_file_time"
   ├─ tools.db                       SQLite: which local exe each category uses (paths only)
-  ├─ tools\                         exes uploaded from More → Tools, one folder per category
-  └─ .ad-cache.txt                  last fetched copy of the remote notice file
+  └─ tools\                         exes uploaded from More → Tools, one folder per category
 logs/        audit trail (per-line hash chain), created when the service starts
 ```
 
@@ -268,9 +238,6 @@ few:
 | `ZMLM88_XLSX` | spreadsheet path; empty = the only xlsx in `data\` |
 | `ZMLM88_HEX_DIR` | attachment folder, `data\firmware` by default |
 | `ZMLM88_SERIAL_ZH` | serial tool on the Chinese UI: `scomm` (default) or `hterm` |
-| `ZMLM88_AD_ENABLE` | `1` = fetch the remote notice file once at startup; `0` = never contact the network |
-| `ZMLM88_AD_URL` | where the notice file comes from — a URL, or a local / LAN path |
-| `ZMLM88_AD_REFRESH` | `0` = fetch once at startup; seconds = re-fetch interval |
 
 `.env.example` lists every key with its default.
 
