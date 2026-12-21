@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-**English** · [中文](README.zh-CN.md) · Version **v1.7.8**
+**English** · [中文](README.zh-CN.md) · Version **v1.7.9**
 
 [![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/zmlm88-zmlm88-firmware-flashing-assistant/badge)](https://www.skillsdirectory.com/skills/zmlm88-zmlm88-firmware-flashing-assistant)
 
@@ -361,9 +361,10 @@ skills/zmlm88-firmware-flashing-assistant --namespace <your-username>`. skillsmp
 
 ## Version
 
-Currently **v1.7.8** — the footer shows it. The full history, back to 1.0, is in
+Currently **v1.7.9** — the footer shows it. The full history, back to 1.0, is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
+- **1.7.9** (2026-12-21): the record sheet gains a **Project** column, and rows can be filtered by it. On the web every data row renders that cell as an editable combo box - pick a project already used in the column or type a new one, Enter or blur saves it, Esc reverts, and a new project becomes a candidate on every row at once. The column header carries a funnel for a multi-select filter (row count per project, select-all / half-checked, one-click clear); the selection is kept in `localStorage`, hides rows only and never writes to the xlsx. The xlsx-side structure - borders, the 18-wide column, and extending every full-width banner merge to the new column - comes from the new idempotent `scripts/add-project-column.py`, which backs the workbook up to `data/backups/` before it writes.
 - **1.7.8** (2026-12-18): the `-g` claim in the README was wrong and is now measured - with `--agent claude-code` the skills CLI lands in `~\.claude\skills\`, and only without an explicit agent in `~/.agents/skills/`. The same paragraph now names two traps on a fresh machine: the CLI clones through `spawn git` (a `git` missing from `PATH` fails with `spawn git ENOENT`), and it skips its security audit when GitHub rate-limits the public check (`SKILLS_AUDIT_SKIPPED`). No code change.
 - **1.7.7** (2026-12-18): listed on Skills Directory with a security grade of A (100/100) and the badge now sits at the top of this README; the skill `description` was trimmed to 912 chars to fit the agent-skills cap of 1024 (it was 1439, which makes directory validation fail outright), and the `Chinese triggers: ...` colon was dropped because a `: ` inside `description` breaks YAML parsing. No code change.
 - **1.7.6** (2026-12-17): the skill description now carries Chinese trigger words (烧录助手, 固件烧录工具, 烧录记录表, 注入到烧录程序, J-Link 烧录, the local page on port 9494), so Chinese-language clients actually match it instead of needing the English wording; the README gained a table of where each AI tool reads a skill from - Doubao Office, Codex, WorkBuddy, Claude Code, VS Code Copilot - plus the three rules that decide whether it works at all. No code change.

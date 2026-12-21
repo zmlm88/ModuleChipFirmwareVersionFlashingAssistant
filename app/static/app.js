@@ -46,6 +46,8 @@ const state = {
   footer: [],          // 最后一块下面的页脚行（作者 / 联系方式之类）
   batch: false,        // 批量删除模式（每行前面出勾选框）
   batchSel: new Set(), // 勾中的行号
+  projFilter: null,    // 「所属项目」筛选：null = 不筛；Set = 只显示这些项目（只影响显示，不动 xlsx）
+  projPopCol: "",      // 筛选弹层当前挂在哪一列（列字母），空 = 没开
 };
 
 /* ------------------------------------------------------------ 基础工具 */
@@ -254,6 +256,9 @@ const HEADER_EN_ZMLM88 = {
   镜像号: "Image No.",
   时间: "Time",
   日期: "Time",
+  所属项目: "Project",
+  所属项目名称: "Project",
+  项目: "Project",
 };
 
 const HEADER_ZH_ZMLM88 = {
@@ -272,6 +277,8 @@ const HEADER_ZH_ZMLM88 = {
   description: "说明",
   "image no.": "镜像号",
   "image no": "镜像号",
+  project: "所属项目",
+  "belongs to": "所属项目",
 };
 
 function headerTextZMLM88(h) {
@@ -520,6 +527,228 @@ function isStmGroup(name) {
   return /stm32|stm8|意法/i.test(String(name || ""));
 }
 
+/* ---------- 「所属项目」列：每行一个可输入的下拉框 + 表头上的漏斗筛选 ----------
+ *
+ * 列是 xlsx 里真实存在的（scripts/add-project-column.py 加的），不是前端虚拟出来的，
+ * 所以录进来的项目名会跟别的列一样存回表里、跟着备份走。
+ * 筛选只是把不匹配的数据行藏起来：xlsx 一个字都不改，刷新页面还认上次的选择。
+ */
+
+function projColOf(g) {
+  return ((g && g.columns) || []).find(c => c.key === "project") || null;
+}
+
+/* 表里有没有这一列：先认后端分组给出的 key=project，老表/老接口再退回按表头文字认 */
+function projColLetter() {
+  for (const g of state.groups || []) {
+    const c = projColOf(g);
+    if (c) return c.letter;
+  }
+  const cols = flashCols();
+  return cols.project ? colNameZMLM88(cols.project) : "";
+}
+
+/* 这一行填的项目（空格子给空串） */
+function projOfRow(r) {
+  const c = projColOf(groupOfRowZMLM88(r));
+  if (!c) return "";
+  const d = state.cells[c.letter + r];
+  return d && d.v != null ? String(d.v).trim() : "";
+}
+
+function rowEmptyZMLM88(r) {
+  const g = groupOfRowZMLM88(r);
+  if (!g) return true;
+  const one = (g.rows || []).find(x => x.row === r);
+  return one ? !!one.empty : false;
+}
+
+/* 候选项目：整张表里出现过的都算（一段一段扫，英文/中文排序交给 localeCompare） */
+function projOptions() {
+  const seen = new Set();
+  for (const g of state.groups || []) {
+    const c = projColOf(g);
+    if (!c) continue;
+    for (const row of g.rows || []) {
+      const d = state.cells[c.letter + row.row];
+      const v = d && d.v != null ? String(d.v).trim() : "";
+      if (v) seen.add(v);
+    }
+  }
+  return Array.from(seen).sort((a, b) => a.localeCompare(b, "zh-Hans-CN"));
+}
+
+/* 筛选条件：null = 不筛；Set = 只留这些项目。只存浏览器，不动 xlsx */
+function projFilterKey() {
+  return "zmlm88.projfilter." + (state.file || "") + "." + (state.sheet || "");
+}
+
+function loadProjFilter() {
+  state.projFilter = null;
+  try {
+    const raw = JSON.parse(localStorage.getItem(projFilterKey()) || "null");
+    if (raw && raw.on && Array.isArray(raw.sel)) state.projFilter = new Set(raw.sel);
+  } catch (e) { /* 存的东西坏了就当没筛 */ }
+}
+
+function saveProjFilter() {
+  try {
+    if (!state.projFilter) localStorage.removeItem(projFilterKey());
+    else localStorage.setItem(projFilterKey(), JSON.stringify({ on: true, sel: Array.from(state.projFilter) }));
+  } catch (e) { /* 私密模式写不了也不影响用 */ }
+}
+
+/* 这一行要不要显示：空白行永远留着（方便直接在筛选状态下往上填） */
+function projRowVisible(r) {
+  const f = state.projFilter;
+  if (!f) return true;
+  if (rowEmptyZMLM88(r)) return true;
+  return f.has(projOfRow(r));
+}
+
+/* 筛选弹层里那一串项目 + 行数（没填项目但有内容的行归到「未填」） */
+function projFilterItems() {
+  const count = new Map();
+  let blanks = 0;
+  for (const g of state.groups || []) {
+    const c = projColOf(g);
+    if (!c) continue;
+    for (const row of g.rows || []) {
+      if (row.empty) continue;
+      const d = state.cells[c.letter + row.row];
+      const v = d && d.v != null ? String(d.v).trim() : "";
+      if (v) count.set(v, (count.get(v) || 0) + 1);
+      else blanks++;
+    }
+  }
+  const items = Array.from(count.entries())
+    .sort((a, b) => a[0].localeCompare(b[0], "zh-Hans-CN"))
+    .map(([name, n]) => ({ name, n, key: name }));
+  if (blanks) items.push({ name: say("（未填）"), n: blanks, key: "" });
+  return items;
+}
+
+/* 勾选状态：Set 里有就算可见 */
+function projItemOn(key) {
+  const f = state.projFilter;
+  return f ? f.has(key) : true;
+}
+
+function applyProjFilter() {
+  saveProjFilter();
+  renderGroupsZMLM88();
+  if (state.projPopCol) openProjPop(state.projPopCol, true);   // 弹层跟着重画，别一勾就没了
+}
+
+function setProjFilterOn(on) {
+  if (!on) state.projFilter = null;
+  else if (!state.projFilter) state.projFilter = new Set(projFilterItems().map(it => it.key));
+  applyProjFilter();
+}
+
+function toggleProjItem(key, on) {
+  if (!state.projFilter) state.projFilter = new Set(projFilterItems().map(it => it.key));
+  if (on) state.projFilter.add(key); else state.projFilter.delete(key);
+  applyProjFilter();
+}
+
+function setAllProjItems(on) {
+  state.projFilter = on ? new Set(projFilterItems().map(it => it.key)) : new Set();
+  applyProjFilter();
+}
+
+/* ---------- 漏斗按钮上的弹层 ---------- */
+
+function closeProjPop() {
+  const pop = document.getElementById("projPop");
+  if (pop) pop.remove();
+  state.projPopCol = "";
+}
+
+function openProjPop(letter, keepScroll) {
+  const anchor = document.querySelector('#groups th.ghp[data-fcol="' + letter + '"]');
+  if (!anchor) { closeProjPop(); return; }
+  if (state.projPopCol === letter && !keepScroll) { closeProjPop(); return; }   // 再点一下就是收起
+  const old = document.getElementById("projPop");
+  const oldScroll = old ? (old.querySelector(".fplist") || {}).scrollTop || 0 : 0;
+  if (old) old.remove();
+  state.projPopCol = letter;
+
+  const items = projFilterItems();
+  const onSet = state.projFilter;
+  const onCount = items.filter(it => !onSet || onSet.has(it.key)).length;
+  const allOn = items.length > 0 && onCount === items.length;
+  const noneOn = onCount === 0;
+
+  const pop = document.createElement("div");
+  pop.id = "projPop";
+  pop.className = "fpop";
+  pop.dataset.fcol = letter;
+  pop.innerHTML =
+    '<div class="fphead">' +
+      '<label class="fpall"><input type="checkbox" class="fpallbox"' +
+        (allOn ? " checked" : "") + (allOn || noneOn ? "" : " data-indet=1") + '>' +
+        '<span>' + escapeHtmlZMLM88(say("全选")) + '</span></label>' +
+      '<span class="fpcount">' + escapeHtmlZMLM88(say("已选")) + " " + onCount + "/" + items.length + '</span>' +
+    '</div>' +
+    '<div class="fplist">' +
+      (items.length
+        ? items.map(it => '<label class="fpitem"><input type="checkbox" data-key="' + escapeHtmlZMLM88(it.key) + '"' +
+            ((!onSet || onSet.has(it.key)) ? " checked" : "") + '>' +
+            '<span class="fpname" data-no-i18n>' + escapeHtmlZMLM88(it.name) + '</span>' +
+            '<span class="fpn">' + it.n + '</span></label>').join("")
+        : '<div class="fpempty">' + escapeHtmlZMLM88(say("这一列还没填过项目")) + '</div>') +
+    '</div>' +
+    '<div class="fpfoot">' +
+      '<button class="fclear">' + escapeHtmlZMLM88(say("清除筛选")) + '</button>' +
+      '<button class="fclose">' + escapeHtmlZMLM88(say("关闭")) + '</button>' +
+    '</div>';
+
+  document.body.appendChild(pop);
+  const box = pop.getBoundingClientRect();
+  const r = anchor.getBoundingClientRect();
+  let left = r.left;
+  if (left + box.width > window.innerWidth - 12) left = window.innerWidth - 12 - box.width;
+  let top = r.bottom + 6;
+  if (top + box.height > window.innerHeight - 12) top = Math.max(12, r.top - box.height - 6);
+  pop.style.left = Math.max(12, left) + "px";
+  pop.style.top = Math.max(12, top) + "px";
+
+  const allbox = pop.querySelector(".fpallbox");
+  if (allbox && !allOn && !noneOn) allbox.indeterminate = true;
+  if (keepScroll) {
+    const list = pop.querySelector(".fplist");
+    if (list) list.scrollTop = oldScroll;
+  }
+}
+
+/* 项目单元格里的输入框：回车 / 失焦保存，Esc 还原，选过的立刻成为所有行的候选 */
+function projCommit(input) {
+  const ref = input.dataset.ref;
+  if (!ref) return;
+  const raw = String(input.value || "").trim();
+  const cur = state.cells[ref] && state.cells[ref].v != null ? String(state.cells[ref].v).trim() : "";
+  if (raw === cur) return;
+  // 筛选状态下新填的项目先塞进可见集合：不然存完这一行就被自己筛掉了
+  if (state.projFilter && raw) { state.projFilter.add(raw); saveProjFilter(); }
+  setValueZMLM88(ref, raw === "" ? null : raw);      // 走正常改动流程：脏标记 + 撤销 + 自动保存
+  refreshProjDatalist();
+  if (state.projPopCol) openProjPop(state.projPopCol, true);   // 弹层里的行数跟着变
+}
+
+/* 候选列表跟着数据走：保存完一个项目，所有行的下拉里立刻都能选到 */
+function refreshProjDatalist() {
+  const dl = document.getElementById("projOptions");
+  if (!dl) return;
+  const opts = new Set(projOptions());
+  $$('#groups input.projinput').forEach(inp => {
+    const v = String(inp.value || "").trim();
+    if (v) opts.add(v);
+  });
+  dl.innerHTML = Array.from(opts).sort((a, b) => a.localeCompare(b, "zh-Hans-CN"))
+    .map(v => '<option value="' + escapeHtmlZMLM88(v) + '"></option>').join("");
+}
+
 function renderGroupsZMLM88() {
   const box = $("#groups");
   if (!box) return;
@@ -535,6 +764,18 @@ function renderGroupsZMLM88() {
   const cols = first.columns;                       // 同一张表，各段列一致
   const labelLetter = colNameZMLM88(first.label_col);
   const hidden = hiddenSet();
+  const pf = state.projFilter;                      // 「所属项目」筛选（null = 不筛）
+  const pcol = projColLetter();
+  const visCount = new Map();                       // 每段筛完还剩几行：品类的黄块要按这个算高度
+  const cutCount = new Map();
+  for (const g of groups) {
+    let n = 0, cut = 0;
+    for (const row of g.rows || []) {
+      if (projRowVisible(row.row)) n++; else cut++;
+    }
+    visCount.set(g.name, n);
+    cutCount.set(g.name, cut);
+  }
   const out = ['<table class="gsheet"><colgroup><col class="c-rn"><col class="c-label" style="width:' +
     (state.colW[labelLetter] || 132) + 'px"><col class="c-pick">'];
   for (const c of cols) out.push('<col data-c="' + c.letter + '" style="width:' +
@@ -573,16 +814,27 @@ function renderGroupsZMLM88() {
         '" data-g="' + key + '"><th class="rn">' + r + '</th>');
       // 品类名的黄块从表头这一行就开始，一直盖到本段最后一行（跟线上那版一样，名字在整块里居中）
       const ld0 = state.cells[g.label_ref] || {};
-      const span = off ? 1 : g.rows.length + 1;
+      const span = off ? 1 : (visCount.get(g.name) || 0) + 1;
       out.push('<th class="glabel glabeltop' + (off ? " collapsed" : "") + '" rowspan="' + span + '"' +
         softStyleAttr(ld0.s || {}) +
         ' title="按住这里（或这一整行）拖动整个品类段，放到别的品类上/下">' +
         '<span class="grip">≡</span>' +
         (off
           ? '<span data-no-i18n>' + escapeHtmlZMLM88(g.name) + '</span><i>已隐藏 ' + g.rows.length + ' 行</i>'
-          : '<span data-no-i18n>' + escapeHtmlZMLM88(g.name) + '</span>') + '</th>');
+          : '<span data-no-i18n>' + escapeHtmlZMLM88(g.name) + '</span>' +
+            (pf && cutCount.get(g.name) ? '<i>' + escapeHtmlZMLM88(say("筛掉") + " " + cutCount.get(g.name) + " " + say("行")) + '</i>' : '')) + '</th>');
       out.push('<th class="gpick"></th>');
-      for (const c of g.columns) out.push('<th class="gh">' + escapeHtmlZMLM88(headerTextZMLM88(c.header)) + '</th>');
+      for (const c of g.columns) {
+        if (c.key === "project") {
+          // 「所属项目」表头上多一个漏斗：按项目多选筛行，只影响显示，不动 xlsx
+          out.push('<th class="gh ghp" data-fcol="' + c.letter + '">' +
+            escapeHtmlZMLM88(headerTextZMLM88(c.header)) +
+            '<button class="fbtn' + (pf ? " on" : "") + '" data-fcol="' + c.letter + '" title="' +
+            escapeHtmlZMLM88(say("按项目筛选")) + '">' + (pf ? "▼" : "▽") + '</button></th>');
+          continue;
+        }
+        out.push('<th class="gh">' + escapeHtmlZMLM88(headerTextZMLM88(c.header)) + '</th>');
+      }
       out.push('<th class="gop">' +
         '<button class="gadd" data-group="' + name + '" title="在「' + name + '」最后加一条记录">＋ 记录</button>' +
         '<button class="ghide" data-group="' + name + '" title="' +
@@ -607,6 +859,7 @@ function renderGroupsZMLM88() {
     }
     const gg = hit.g;
     if (hidden.has(gg.name)) continue;             // 这一段折起来了，数据行不摆
+    if (!projRowVisible(r)) continue;              // 被「所属项目」筛选掉的，不摆（xlsx 里还在）
     const rc = [state.selGroup === gg.name ? "gsel" : "",
                 (state.batch && state.batchSel.has(r)) ? "bsel" : ""].filter(Boolean).join(" ");
     out.push('<tr data-r="' + r + '" data-g="' + escapeHtmlZMLM88(gg.name) + '"' +
@@ -631,6 +884,15 @@ function renderGroupsZMLM88() {
             ? '<span class="v" data-no-i18n>' + escapeHtmlZMLM88(value) + '</span>'
             : '<span class="v ph">选芯片</span>') +
           '<span class="ar">▾</span></div></td>');
+        continue;
+      }
+      if (c.key === "project") {
+        // 「所属项目」：一个可输入的下拉框（datalist）。选已有的项目，或者直接敲个新的，
+        // 回车 / 失焦自动存盘，新名字立刻成为所有行的候选。
+        out.push('<td data-ref="' + ref + '" class="projcell"' + styleAttr(data.s || {}) + '>' +
+          '<input class="projinput" type="text" data-ref="' + ref + '" list="projOptions" value="' +
+          escapeHtmlZMLM88(value) + '" placeholder="' + escapeHtmlZMLM88(say("选或填项目")) +
+          '" autocomplete="off" spellcheck="false" data-no-i18n></td>');
         continue;
       }
       out.push('<td data-ref="' + ref + '" data-no-i18n' + styleAttr(data.s || {}) + '>' + escapeHtmlZMLM88(value) + '</td>');
@@ -667,6 +929,17 @@ function renderGroupsZMLM88() {
       '<td class="gop"></td></tr>');
   }
   out.push("</tbody></table>");
+  // 「所属项目」的候选：整张表出现过 + 这次正打着的，每次重画都重算一遍
+  if (pcol) {
+    const opts = new Set(projOptions());
+    $$('#groups input.projinput').forEach(inp => {
+      const v = String(inp.value || "").trim();
+      if (v && inp.value !== "") opts.add(v);
+    });
+    out.push('<datalist id="projOptions">' + Array.from(opts)
+      .sort((a, b) => a.localeCompare(b, "zh-Hans-CN"))
+      .map(v => '<option value="' + escapeHtmlZMLM88(v) + '"></option>').join("") + '</datalist>');
+  }
   box.innerHTML = out.join("");
   fitColWidths();
   paintHexButtons();
@@ -1069,6 +1342,7 @@ async function loadStateZMLM88(opts = {}) {
   state.footer = d.footer || [];
   state.flash.cols = null;
   state.meta = { updated_at: d.updated_at, updated_by: d.updated_by };
+  loadProjFilter();                       // 「所属项目」筛选按 文件+工作表 记在浏览器里，刷新还认
   indexMerges();
   state.dirty.clear();
   state.undo.length = 0;
@@ -1179,6 +1453,13 @@ function paintCell(ref) {
   if (state.edit && state.edit.ref === ref) return;
   const d = state.cells[ref] || { v: null };
   const txt = d.v === null || d.v === undefined ? "" : String(d.v);
+  const pin = td.querySelector("input.projinput");   // 「所属项目」格里本来就是个输入框
+  if (pin) {
+    if (pin.value !== txt) pin.value = txt;          // 只换值：写成 textContent 会把下拉框整个抹掉
+    td.classList.toggle("dirty", state.dirty.has(ref));
+    refreshProjDatalist();
+    return;
+  }
   const key = td.querySelector(".mcukey .v");   // 乐鑫那格是「文字 + ▾」，只换文字
   if (key) {
     key.textContent = txt || "选芯片";
@@ -1194,6 +1475,14 @@ function startEdit(ref, initial) {
   if (state.edit) commitEditZMLM88();
   const td = tdOf(ref);
   if (!td) return;
+  const pin = td.querySelector("input.projinput");
+  if (pin) {                    // 双击 / F2 落到项目格：把焦点给那个输入框，别套一层 textarea
+    selectCellZMLM88(ref);
+    if (initial != null) pin.value = initial;
+    pin.focus();
+    pin.select();
+    return;
+  }
   const d = state.cells[ref] || { v: null };
   const cur = d.v === null || d.v === undefined ? "" : String(d.v);
   const ta = document.createElement("textarea");
@@ -1503,16 +1792,24 @@ function cellValueZMLM88(r, c) {
 function flashCols() {
   if (state.flash.cols) return state.flash.cols;
   const b = state.bounds || { min_row: 1, max_row: 1, min_col: 1, max_col: 1 };
-  const map = { version: 0, mcu: 0, note: 0, channel: 0 };
+  const map = { version: 0, mcu: 0, note: 0, channel: 0, project: 0, headerRow: 0 };
   const norm = s => String(s || "").replace(/\s+/g, "").trim(); // 表头里可能有空格（如「镜 像的注释」）
+  // 认出一个表头就记下它所在的行：好几段表的表头行不一样，取最上面那一行当「表头行」
+  const hit = (r, key, c) => {
+    if (map[key]) return;
+    map[key] = c;
+    if (!map.headerRow || r < map.headerRow) map.headerRow = r;
+  };
   for (let r = b.min_row; r <= b.max_row; r++) {
     for (let c = b.min_col; c <= b.max_col; c++) {
       const v = norm(cellValueZMLM88(r, c));
       if (!v) continue;
-      if (!map.version && /^(版本号|镜像号|镜像编号|程序号)$/.test(v)) map.version = c;
-      else if (!map.mcu && /^(芯片|mcu|芯片型号)$/i.test(v)) map.mcu = c;
-      else if (!map.note && /(版本说明|镜像的?注释|注释|说明)$/.test(v)) map.note = c;
-      else if (!map.channel && /^(烧入渠道|烧录渠道|烧入通道|烧录通道|通道)$/.test(v)) map.channel = c;
+      if (/^(版本号|镜像号|镜像编号|程序号)$/.test(v)) hit(r, "version", c);
+      else if (/^(芯片|mcu|芯片型号)$/i.test(v)) hit(r, "mcu", c);
+      else if (/(版本说明|镜像的?注释|注释|说明)$/.test(v)) hit(r, "note", c);
+      else if (/^(烧入渠道|烧录渠道|烧入通道|烧录通道|通道)$/.test(v)) hit(r, "channel", c);
+      else if (/^(所属项目|所属项目名称|项目|项目名称|project)$/i.test(v)) hit(r, "project", c);
+      else if (/^(时间|日期|更新时间)$/.test(v) && !map.headerRow) map.headerRow = r;
     }
   }
   if (!map.version) map.version = 3;
@@ -2757,6 +3054,57 @@ function bind() {
     if (item) { ev.preventDefault(); commitMcu(pop.dataset.ref, item.dataset.chip); return; }
     if (pop.contains(ev.target)) return;              // 弹层自己里面的点击不算点外面
     commitMcu(pop.dataset.ref, pop.querySelector(".popin").value);
+  }, true);
+
+  /* ---------- 「所属项目」列：输入即存 + 表头漏斗筛选 ---------- */
+  const gbox = $("#groups");
+  if (gbox) {
+    gbox.addEventListener("keydown", ev => {
+      const inp = ev.target.closest && ev.target.closest("input.projinput");
+      if (!inp) return;
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        projCommit(inp);
+        inp.blur();                                   // 失焦会再走一次，值没变就什么都不做
+      } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        const d = state.cells[inp.dataset.ref];        // Esc 还原成存盘里的值，不写盘
+        inp.value = d && d.v != null ? String(d.v) : "";
+        inp.blur();
+      }
+    });
+    gbox.addEventListener("change", ev => {            // 从下拉候选里选一条会走这里，立刻存
+      const inp = ev.target.closest && ev.target.closest("input.projinput");
+      if (inp) projCommit(inp);
+    });
+    gbox.addEventListener("blur", ev => {
+      const inp = ev.target && ev.target.closest ? ev.target.closest("input.projinput") : null;
+      if (inp) projCommit(inp);
+    }, true);
+  }
+
+  document.addEventListener("click", ev => {
+    const btn = ev.target.closest && ev.target.closest("button.fbtn");
+    if (btn) { ev.preventDefault(); openProjPop(btn.dataset.fcol); return; }
+    const pop = document.getElementById("projPop");
+    if (!pop) return;
+    if (pop.contains(ev.target)) {
+      const all = ev.target.closest("input.fpallbox");
+      if (all) { setAllProjItems(all.checked); return; }
+      const one = ev.target.closest("input[data-key]");
+      if (one) { toggleProjItem(one.dataset.key, one.checked); return; }
+      if (ev.target.closest("button.fclear")) { setProjFilterOn(false); return; }
+      if (ev.target.closest("button.fclose")) { closeProjPop(); return; }
+      return;
+    }
+    closeProjPop();                                    // 点弹层外面就收起
+  }, true);
+
+  document.addEventListener("keydown", ev => {
+    if (ev.key !== "Escape") return;
+    const t = ev.target;
+    if (t && t.closest && t.closest("input.projinput")) return;   // 输入框自己的 Esc 归它
+    if (document.getElementById("projPop")) closeProjPop();
   }, true);
 
   document.addEventListener("keydown", ev => {

@@ -52,7 +52,7 @@ if not XLSX.exists():
     if len(others) == 1:
         XLSX = others[0]
 SHEET = os.getenv("ZMLM88_SHEET", "")            # 留空 = 取第一个工作表
-APP_VERSION = "1.7.8"                              # release version - keep in step with the Version line in README
+APP_VERSION = "1.7.9"                              # 发布版本，与 README 的 Version 一行保持一致
 PASSWORD = os.getenv("ZMLM88_PASSWORD", "")      # 非空 = 启用 HTTP Basic 认证
 USER_NAME = os.getenv("ZMLM88_USER", "zmlm88")
 BACKUP_KEEP = int(os.getenv("ZMLM88_BACKUP_KEEP", "3"))
@@ -279,7 +279,7 @@ def _auditZMLM88(obj: dict) -> None:
 
     sig = sha256(上一行的 sig + 本行内容)[:16]，第一条从构建指纹起链。
     这样任何一行被删、被改、被插队，后面的 sig 就全对不上 —— 表是怎么变成现在这样的，
-    事后能一条不落地验回去。改链函数的，记得同步更新作者存档里的校验摘要。
+    事后能一条不落地验回去。改链函数的都请连带改 private/probe 的校验摘要。
 
     [ZMLM88 独有实现 #1] 审计哈希链：从构建指纹起链、逐行串接，删/改/插任何一行都会断链。
     """
@@ -705,6 +705,8 @@ HEADER_KEYS = {
     "时间": "time", "日期": "time", "更新时间": "time", "编译时间": "time",
     "烧入渠道": "channel", "烧录渠道": "channel", "烧入通道": "channel", "烧录通道": "channel",
     "通道": "channel",
+    # 所属项目：这一行的固件是给哪个项目做的（同一条记录表里混着好几个项目时用）
+    "所属项目": "project", "所属项目名称": "project", "项目": "project", "项目名称": "project",
     # 英文表头：表在英文环境里编过一遍也照样认（norm 之后不分大小写、空格去掉）
     "chip": "mcu", "chips": "mcu", "device": "mcu", "part": "mcu",
     "firmwarefile": "file", "firmware": "file", "file": "file", "binfile": "file",
@@ -714,6 +716,7 @@ HEADER_KEYS = {
     "imageno": "image_no", "image": "image_no", "version": "image_no", "revision": "image_no",
     "time": "time", "date": "time", "datetime": "time", "updated": "time", "compiled": "time",
     "channel": "channel", "port": "channel", "burnchannel": "channel",
+    "project": "project", "projects": "project", "belongsto": "project", "belongstoproject": "project",
 }
 MCU_HEADERS = ("芯片", "mcu", "chip", "chips", "芯片型号", "芯片/模组", "模组")
 
@@ -723,12 +726,12 @@ MCU_HEADERS = ("芯片", "mcu", "chip", "chips", "芯片型号", "芯片/模组"
 SHEET_TEXT = {
     "zh": {
         "mcu": "芯片", "file": "固件文件", "note": "备注", "time": "时间",
-        "image_no": "镜像号", "channel": "烧录渠道",
+        "image_no": "镜像号", "channel": "烧录渠道", "project": "所属项目",
         "footer": "相关功能请联系作者：zmlm88@126.com\n需要相关硬件请联系作者：zmlm88@126.com",
     },
     "en": {
         "mcu": "Chip", "file": "Firmware file", "note": "Remarks", "time": "Time",
-        "image_no": "Image No.", "channel": "Channel",
+        "image_no": "Image No.", "channel": "Channel", "project": "Project",
         "footer": "For related functions, please contact zmlm88@126.com.\n"
                   "If you need related hardware, please contact zmlm88@126.com.",
     },

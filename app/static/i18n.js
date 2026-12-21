@@ -177,6 +177,17 @@
       "Hold here (or anywhere on this row) to drag the whole category block up or down",
     "勾上这一行，最后一起删": "Tick this row; delete them together at the end",
     "上传附件到本机 data\\firmware 目录": "Upload a file into the local data\\firmware folder",
+
+    /* 「所属项目」列与表头筛选 */
+    "所属项目": "Project",
+    "项目": "Project",
+    "选或填项目": "Pick or type a project",
+    "按项目筛选": "Filter by project",
+    "已选": "picked",
+    "（未填）": "(empty)",
+    "这一列还没填过项目": "No project has been filled in on this column yet",
+    "清除筛选": "Clear filter",
+    "筛掉": "filtered out",
     "从本机 data\\firmware 目录下载这一行的文件": "Download this row's file from the local data\\firmware folder",
     "删除这一条记录": "Delete this record",
     "表里还没认出品类块。组织方式：最左一列竖排合并写品类名": 

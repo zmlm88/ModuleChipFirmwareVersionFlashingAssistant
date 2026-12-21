@@ -6,6 +6,29 @@ here matches the footer of the web UI and `APP_VERSION` in `app/main.py`.
 The list used to live at the bottom of the README. It was moved here unchanged so the README
 can stay about what the tool is and how to install it.
 
+## 1.7.9 (2026-12-21)
+
+The record sheet gained a **Project** column, and rows can now be filtered by it.
+
+- **New column**: headers named `Project` (or `所属项目` / `项目` / `项目名称`) are recognised. Each
+  data row renders that cell as an editable combo box: pick a project already used in the column, or
+  type a new one; Enter or blur saves it, Esc reverts to the stored value. A saved project is
+  immediately a candidate on every row.
+- **Header funnel**: the column header gets a small triangle that opens a multi-select filter - each
+  item shows how many rows it holds, with select-all / half-checked on top and a one-click clear at
+  the bottom; click outside or press Esc to close. Filtering only hides rows and never writes to the
+  xlsx, and the selection sits in `localStorage` so it survives a reload. A category that lost rows
+  says "filtered out N rows" next to its name and its block shrinks to match.
+- **xlsx-side structure**: the save endpoint can write values only, not styles or merged ranges.
+  Borders, the 18-wide column and the extension of every full-width banner merge (the title, the
+  spacer rows between categories, the contact row at the bottom) are done by the new
+  `scripts/add-project-column.py`: idempotent (a second run adds nothing) and it backs the workbook
+  up to `data/backups/` before writing. Skipping it still works - the sheet just looks cut off on
+  the right in Excel.
+- The UI strings for the feature (`Project`, `Filter by project`, `Pick or type a project`,
+  `Clear filter`, `picked`, `(empty)`, `No project has been filled in on this column yet`,
+  `filtered out`) were added to the zh/en dictionary, so the English UI no longer leaks Chinese.
+
 ## 1.7.8 (2026-12-18)
 
 Documentation only - not a line of code changed.

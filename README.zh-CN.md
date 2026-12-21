@@ -1,6 +1,6 @@
 # ModuleChipFirmwareVersionFlashingAssistant
 
-[English](README.md) · **中文** · 版本 **v1.7.8**
+[English](README.md) · **中文** · 版本 **v1.7.9**
 
 [![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/zmlm88-zmlm88-firmware-flashing-assistant/badge)](https://www.skillsdirectory.com/skills/zmlm88-zmlm88-firmware-flashing-assistant)
 
@@ -314,8 +314,9 @@ skills/zmlm88-firmware-flashing-assistant --namespace <你的用户名>`。skill
 
 ## 版本
 
-当前 **v1.7.8** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
+当前 **v1.7.9** —— 页脚会显示。完整历史（可追到 1.0）在 [`CHANGELOG.md`](CHANGELOG.md)。
 
+- **1.7.9**（2026-12-21）：记录表多一列「所属项目」，而且能按它筛行。这一列在网页上是可输入的下拉框（从已有项目里选，或直接敲新的，回车/失焦就存，Esc 还原，新项目自动进候选），表头多一个小三角做按项目多选筛选（带每项行数、全选/半选、一键清除，选择记在 localStorage，只影响显示不动 xlsx）。xlsx 里这一列的样式和整行横幅的合并区，新增幂等脚本 `scripts/add-project-column.py` 一次做好，跑前自动备份到 `data/backups/`。
 - **1.7.8**（2026-12-18）：实测 `npx skills add … -g` 到底装哪儿，把 README 里那句说错的改了 —— 带 `--agent claude-code` 时落到 `~\.claude\skills\`，不指定 agent 才落到 `~/.agents/skills/`。同处补上两个新机器上会遇到的坑：CLI 靠 `spawn git` 克隆（`PATH` 里没 `git` 就报 `spawn git ENOENT`），以及它在 GitHub 限流时会跳过安全审计（`SKILLS_AUDIT_SKIPPED`）。代码无改动。
 - **1.7.7**（2026-12-18）：收录进 Skills Directory（安全评级 A / 100），README 顶部挂上它的徽标；skill 的 `description` 压到 912 字符，符合 agent skills 规范的 1024 上限（原 1439，超限会让目录校验直接不通过），同时把 `Chinese triggers: …` 的冒号去掉，避免 `description` 里的 `: ` 让 YAML 解析失败。代码无改动。
 - **1.7.6**（2026-12-17）：Skill 的 `description` 补上中文触发词（烧录助手 / 固件烧录工具 / 烧录记录表 / 注入到烧录程序 / J-Link 烧录 / 端口 9494 的本地烧录页面），中文 AI 客户端按这些词就能命中，不再只认英文描述；README 增「各家 AI 工具装哪儿」——豆包办公、Codex、WorkBuddy、Claude Code、VS Code Copilot 各自读哪个目录，连同「必须跑在本机」「必须先过 `install.bat`」两条前提。代码无改动。

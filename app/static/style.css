@@ -803,6 +803,67 @@ table.gsheet {
 .gsheet .mcukey .v.ph { color: #b9c0cb; }
 .gsheet .mcukey .ar { flex: 0 0 auto; color: #98a2b3; font-size: 11px; }
 
+/* 「所属项目」格子：一个可输入的下拉框。箭头用浏览器自带的（list 属性的那个），
+   自己画背景箭头会在原生箭头旁边多出一个，看着像“双箭头”。 */
+.gsheet td.projcell { padding: 0; }
+.gsheet input.projinput {
+  width: 100%; box-sizing: border-box; min-height: 22px;
+  padding: 7px 9px; border: 0; outline: none;
+  background: transparent; font: inherit; color: inherit;
+}
+.gsheet input.projinput::placeholder { color: #b9c0cb; }
+.gsheet input.projinput:hover { background: #f5f9ff; }
+.gsheet td.projcell.sel input.projinput,
+.gsheet input.projinput:focus { background: #eef4ff; box-shadow: 0 0 0 1px #cfe0fb inset; }
+
+/* 「所属项目」表头上的漏斗：小三角按钮，筛起来时变实心蓝 */
+.gsheet tr.gheadrow > th.ghp { position: relative; padding-right: 22px; }
+.gsheet tr.gheadrow > th.ghp > button.fbtn {
+  position: absolute; right: 3px; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 18px; line-height: 16px; padding: 0; cursor: pointer;
+  border: 1px solid transparent; border-radius: 4px;
+  background: transparent; color: #98a2b3; font-size: 11px;
+}
+.gsheet tr.gheadrow > th.ghp > button.fbtn:hover { background: #eef4ff; color: #1f4e9c; border-color: #cfe0fb; }
+.gsheet tr.gheadrow > th.ghp > button.fbtn.on { color: #1f6ef3; background: #e8f1ff; border-color: #b9d3fb; }
+
+/* 筛选弹层：多选项目、每个后面跟着行数 */
+.fpop {
+  position: fixed; z-index: 95; min-width: 208px; max-width: 292px;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .16), 0 0 0 1px rgba(16, 24, 40, .03);
+  font-size: 13px; color: var(--ink); padding: 8px;
+}
+.fpop .fphead {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 2px 4px 6px; border-bottom: 1px solid var(--line);
+}
+.fpop .fpall { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+.fpop .fpall input { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--accent); }
+.fpop .fpcount { color: #8a93a0; font-size: 12px; }
+.fpop .fplist { max-height: 232px; overflow: auto; padding: 4px 0; }
+.fpop .fpitem {
+  display: flex; align-items: center; gap: 7px;
+  padding: 4px 5px; border-radius: 5px; cursor: pointer; user-select: none;
+}
+.fpop .fpitem:hover { background: #f5f9ff; }
+.fpop .fpitem input { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--accent); }
+.fpop .fpname {
+  flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fpop .fpn { flex: 0 0 auto; color: #98a2b3; font-size: 12px; }
+.fpop .fpempty { padding: 8px 6px; color: #8a93a0; }
+.fpop .fpfoot {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding-top: 6px; border-top: 1px solid var(--line);
+}
+.fpop .fpfoot button {
+  flex: 1 1 auto; padding: 5px 8px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: #fff; color: #475467; font: inherit; font-size: 12.5px;
+}
+.fpop .fpfoot button:hover { background: #f7f8fa; }
+.fpop .fpfoot button.fclear:hover { background: #fbe6e6; color: var(--err); border-color: #f3c9c7; }
+
 .mcupop {
   position: fixed; z-index: 90;
   background: #fff; border: 1px solid var(--line); border-radius: 8px;
@@ -862,6 +923,12 @@ body.gdragging, body.gdragging * { cursor: grabbing !important; user-select: non
   accent-color: var(--accent); vertical-align: middle;
 }
 .gsheet tr.rowsel > td.pickcell { background: #eef3ff; }
+
+/* 「所属项目」筛掉行数的小字：跟品类名之间留一口气，别贴成一坨 */
+.gsheet th.glabel > i {
+  margin-left: 6px; font-style: normal; font-size: 11px;
+  color: #8a7a2e; font-weight: 400; white-space: nowrap;
+}
 
 /* 折叠起来的品类：表头那格显示名字 + 行数 */
 .gsheet th.glabel.collapsed { text-align: center; white-space: normal; color: #475467; }
